@@ -24,6 +24,7 @@ src/package.js    the package checks (src/zip.js reads the zip)
 public/           the site
 schema.sql        the database
 tools/            pack.mjs (makes a package), dev.mjs (the site on your PC)
+official/         VI:MP's own personal resources (pages and themes), and their preview pictures
 test/             npm test
 ```
 

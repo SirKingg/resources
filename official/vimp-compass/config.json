@@ -1,0 +1,9 @@
+{
+  "scale": 1,
+  "offsetY": 12,
+  "showClock": true,
+  "showWeather": true,
+  "clock24": true,
+  "heading": "auto",
+  "hideOnFoot": false
+}

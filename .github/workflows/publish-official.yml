@@ -1,7 +1,8 @@
 # Publishes VI:MP's own resources to resources.vimp.app (tools/official.mjs): the speedometer, oxmysql and
-# mysql-async from VI-MP's develop branch, and the trainer from bcortezf/vimp-resources. A version the hub already
-# has is skipped, so this only publishes what a raised `version` in a fxmanifest.lua made new.
-# Runs every 6 hours, on demand (Actions > Publish official resources > Run workflow), and when these tools change.
+# mysql-async from VI-MP's develop branch, the trainer from bcortezf/vimp-resources, and the personal ones (pages and
+# themes) in this repo's official/. A version the hub already has is skipped, so this only publishes what a raised
+# `version` (in a fxmanifest.lua or a vimp-resource.json) made new.
+# Runs every 6 hours, on demand (Actions > Publish official resources > Run workflow), and when these change.
 name: Publish official resources
 on:
   workflow_dispatch:
@@ -10,6 +11,7 @@ on:
   push:
     branches: [main]
     paths:
+      - official/**
       - tools/official.mjs
       - tools/pack.mjs
       - tools/publish-official.mjs

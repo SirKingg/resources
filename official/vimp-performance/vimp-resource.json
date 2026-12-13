@@ -1,0 +1,13 @@
+{
+  "name": "vimp-performance",
+  "title": "Performance Meter",
+  "version": "1.0.0",
+  "kind": "page",
+  "page": "html/index.html",
+  "summary": "Launch timing for any car: 0-100 and 0-200 km/h, the quarter mile with its trap speed, your bests, top speed and trip.",
+  "authors": ["VI:MP"],
+  "license": "MIT",
+  "homepage": "https://github.com/VI-MP/resources/tree/main/official/vimp-performance",
+  "minVimp": "0.3.0-beta.1",
+  "tags": ["hud", "vehicles", "racing"]
+}

@@ -62,12 +62,14 @@ $env:PUBLISH_TOKEN = "<the publish token>"
 node tools/publish-official.mjs
 ```
 
-It publishes the speedometer, oxmysql and mysql-async, and the trainer when `bcortezf/vimp-resources` is checked out
-beside this repo as `bcortezf-vimp-resources` (`tools/official.mjs`), as official, approved versions. A version the hub
-already has is skipped.
+It publishes the speedometer, oxmysql and mysql-async, the trainer when `bcortezf/vimp-resources` is checked out
+beside this repo as `bcortezf-vimp-resources`, and the personal resources in this repo's `official/` (the compass,
+the performance meter and two themes; `tools/official.mjs`), as official, approved versions. A version the hub
+already has is skipped: to publish a change to one in `official/`, raise `version` in its `vimp-resource.json`.
+`official/previews/` holds the pictures their READMEs show; it is not part of any package.
 
 **Automatically:** the workflow `Publish official resources` (`.github/workflows/publish-official.yml`) does the same
-from GitHub every 6 hours, on demand and when these tools change, from VI-MP's `develop` and the trainer's `main`. It
+from GitHub every 6 hours, on demand and when these tools or `official/` change, from VI-MP's `develop` and the trainer's `main`. It
 needs the publish token as this repo's Actions secret `PUBLISH_TOKEN`:
 
 ```powershell

@@ -1,0 +1,12 @@
+{
+  "name": "vimp-theme-contrast",
+  "title": "High Contrast",
+  "version": "1.0.0",
+  "kind": "theme",
+  "summary": "VI:MP's interface in black, white and bright yellow: the easiest to read on any part of the map, day or night.",
+  "authors": ["VI:MP"],
+  "license": "MIT",
+  "homepage": "https://github.com/VI-MP/resources/tree/main/official/vimp-theme-contrast",
+  "minVimp": "0.3.0-beta.1",
+  "tags": ["theme", "accessibility", "contrast"]
+}

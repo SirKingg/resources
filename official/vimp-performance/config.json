@@ -1,0 +1,8 @@
+{
+  "units": "kmh",
+  "position": "middle-left",
+  "offsetX": 24,
+  "offsetY": 0,
+  "scale": 1,
+  "hideAfterSeconds": 6
+}

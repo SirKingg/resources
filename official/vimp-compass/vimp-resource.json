@@ -1,0 +1,13 @@
+{
+  "name": "vimp-compass",
+  "title": "Compass",
+  "version": "1.0.0",
+  "kind": "page",
+  "page": "html/index.html",
+  "summary": "A heading tape at the top of the screen, with the game's clock and the weather beside it. Only you see it.",
+  "authors": ["VI:MP"],
+  "license": "MIT",
+  "homepage": "https://github.com/VI-MP/resources/tree/main/official/vimp-compass",
+  "minVimp": "0.3.0-beta.1",
+  "tags": ["hud", "compass", "clock", "weather"]
+}

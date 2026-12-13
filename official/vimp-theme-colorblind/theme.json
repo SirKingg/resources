@@ -1,0 +1,11 @@
+{
+  "colors": {
+    "flamingo": "#E69F00",
+    "sunset": "#CC79A7",
+    "aqua": "#56B4E9",
+    "sun": "#F0E442",
+    "ok": "#56B4E9",
+    "warn": "#F0E442",
+    "danger": "#D55E00"
+  }
+}

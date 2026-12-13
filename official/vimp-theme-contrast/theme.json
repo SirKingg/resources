@@ -1,0 +1,16 @@
+{
+  "colors": {
+    "night0": "#000000",
+    "night2": "#141414",
+    "flamingo": "#FFE600",
+    "sunset": "#FF8C1A",
+    "aqua": "#00E5FF",
+    "sun": "#FFE600",
+    "sand": "#FFFFFF",
+    "mist": "#E6E6E6",
+    "mist2": "#B3B3B3",
+    "ok": "#00F07A",
+    "warn": "#FFE600",
+    "danger": "#FF2E4C"
+  }
+}

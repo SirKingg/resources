@@ -1,10 +1,12 @@
 // VI:MP's own resources, as packages for the hub. Each comes from a checkout of the repo it lives in:
 //   vimp     a VI-MP checkout (VIMP_REPO, else ../VI-MP): testdata/example/resources/<name>
 //   trainer  a bcortezf/vimp-resources checkout (VIMP_TRAINER_REPO, else ../bcortezf-vimp-resources): resources/<name>
+//   hub      this repo: official/<name>, VI:MP's personal resources (pages and themes), each with its vimp-resource.json
 // Until each has its own vimp-resource.json, its hub fields are here; the version is fxmanifest.lua's. A version the
 // hub has is never published again (versions are immutable): raise `version` in fxmanifest.lua to publish a change.
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { packFolder } from "./pack.mjs";
 
 const VIMP_HOME = "https://github.com/bcortezf/VI-MP";
@@ -31,6 +33,11 @@ export const OFFICIAL = [
       tags: ["trainer", "nui", "admin", "vehicles", "teleport"], authors: ["bcortezf"], license: "GPL-3.0-or-later", minVimp: "0.2.7",
       homepage: "https://github.com/bcortezf/vimp-resources/tree/main/resources/vimp-trainer" },
   },
+  // Personal resources: their own vimp-resource.json says everything, the version included.
+  { name: "vimp-compass", from: "hub", path: "official/vimp-compass" },
+  { name: "vimp-performance", from: "hub", path: "official/vimp-performance" },
+  { name: "vimp-theme-colorblind", from: "hub", path: "official/vimp-theme-colorblind" },
+  { name: "vimp-theme-contrast", from: "hub", path: "official/vimp-theme-contrast" },
 ];
 
 const beside = (folder) => {
@@ -43,6 +50,7 @@ export function findSources() {
   return {
     vimp: process.env.VIMP_REPO || beside("VI-MP"),
     trainer: process.env.VIMP_TRAINER_REPO || beside("bcortezf-vimp-resources"),
+    hub: fileURLToPath(new URL("../", import.meta.url)),
   };
 }
 
@@ -59,7 +67,8 @@ export function officialPackages(sources = findSources()) {
   for (const o of OFFICIAL) {
     const root = src[o.from];
     const dir = root ? join(root, o.path) : "";
-    if (!dir || !existsSync(join(dir, "fxmanifest.lua"))) continue;
+    // A server resource has its fxmanifest.lua; a personal one (page, theme) has none, only its vimp-resource.json.
+    if (!dir || !(existsSync(join(dir, "fxmanifest.lua")) || existsSync(join(dir, "vimp-resource.json")))) continue;
     const ownFile = join(dir, "vimp-resource.json");
     const own = existsSync(ownFile);
     const version = own

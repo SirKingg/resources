@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Performance</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="panel" class="panel" hidden>
+    <header><h1>Performance</h1><span class="stripe"><i></i><i></i><i></i></span></header>
+    <div class="live">
+      <span class="state" id="state">Stop to start a run</span>
+      <b class="clock" id="clock">0.00<small>s</small></b>
+    </div>
+    <table>
+      <thead><tr><th></th><th>Last</th><th>Best</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <footer>
+      <span><small>Top</small><b id="top">0</b><small class="u" id="topU">km/h</small></span>
+      <span><small>Trip</small><b id="trip">0.0</b><small class="u" id="tripU">km</small></span>
+    </footer>
+  </section>
+  <script src="app.js"></script>
+</body>
+</html>
