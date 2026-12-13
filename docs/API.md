@@ -56,6 +56,7 @@ waiting, or rejected, is only served to its owner and the admins. Each download 
 | `GET /api/mine` | player | Their resources, each with every version. |
 | `POST /api/versions` | player | The body is the zip (`content-type: application/zip`, 25 MB at most). `201 { name, version, status, sha256 }`. 422 with `problems` when refused, 403 when the name is someone else's, 409 when that version exists or the kind changed, 429 past 20 uploads a day. |
 | `POST /api/report` | player | `{ name, version?, reason }` |
+| `POST /api/resource` | its owner, an admin | `{ name, fields?, official?, hidden?, owner? }` changes what a resource's page shows. `fields` may hold `title`, `summary`, `homepage`, `license`, `authors`, `tags` and `readme`, with the same rules as `vimp-resource.json`; `null` takes a change out, so the package's value comes back. Changes win over every version's package and stay when a new one is approved. `official`, `hidden` and `owner` (a user id) are for admins. 422 with `problems` when a value is refused, and then nothing changes. |
 | `GET /auth/discord` | anyone | Signs in with Discord (scope `identify` only: the site never sees the e-mail). |
 | `POST /auth/logout` | player | Ends the session. |
 
@@ -64,6 +65,7 @@ waiting, or rejected, is only served to its owner and the admins. Each download 
 | Call | Body | What |
 |---|---|---|
 | `GET /api/admin/queue` | | `{ pending, reports }` |
+| `GET /api/admin/all` | | `{ resources, users }`: every resource, hidden ones and ones with no approved version too, with `ownerId`, `versions` and `pending` counts; and the players. |
 | `POST /api/admin/review` | `{ name, version, approve, reason? }` | Approves, or rejects with a reason the publisher sees. |
 | `POST /api/admin/resource` | `{ name, official?, hidden? }` | Marks a resource official, or hides it (from the list, the catalog and the downloads). |
 | `POST /api/admin/report` | `{ id }` | Marks a report done. |

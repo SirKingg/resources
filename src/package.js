@@ -28,8 +28,8 @@ const THEME_OK = ["json", "png", "jpg", "jpeg", "webp", "svg", "ttf", "otf", "wo
 
 export const NAME_RE = /^[a-z0-9][a-z0-9_-]{1,47}$/;
 export const VERSION_RE = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})(-[a-z]+(\.(0|[1-9]\d{0,5}))?)?$/;
-const LICENSE_RE = /^[A-Za-z0-9.+-]{2,40}$/;
-const TAG_RE = /^[a-z0-9][a-z0-9-]{0,23}$/;
+export const LICENSE_RE = /^[A-Za-z0-9.+-]{2,40}$/;
+export const TAG_RE = /^[a-z0-9][a-z0-9-]{0,23}$/;
 const CONVAR_RE = /^[A-Za-z0-9_]{1,64}$/;
 
 const ext = (path) => {

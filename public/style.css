@@ -64,7 +64,9 @@ nav a.on { color: var(--sand); box-shadow: inset 0 -3px 0 var(--flamingo); }
 .who .name { font: 700 17px var(--display); letter-spacing: .04em; }
 
 /* ---- page ---- */
-main { min-height: 70vh; padding: 36px 0 60px; }
+main { min-height: 70vh; }
+/* main is also a .wrap, whose padding would win: the space above and below goes here. */
+main.wrap { padding-top: 48px; padding-bottom: 110px; }
 h1 { font: italic 900 clamp(44px, 7vw, 76px)/.95 var(--display); text-transform: uppercase; letter-spacing: -.005em; margin: 10px 0 12px; }
 h2 { font: italic 800 36px/1 var(--display); text-transform: uppercase; letter-spacing: .01em; margin: 0; }
 .head { display: flex; align-items: center; gap: 18px; margin: 46px 0 22px; }
@@ -180,6 +182,27 @@ td { padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: top;
 .empty { background: var(--night-1); border: 1px dashed var(--line); padding: 26px; color: var(--mist); text-align: center; grid-column: 1 / -1; }
 .stack > * + * { margin-top: 14px; }
 
+/* editing a page, and the admins' switches */
+.editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.previewcol { position: sticky; top: 100px; max-height: calc(100vh - 120px); overflow: auto; }
+.previewcol h3 { margin: 0 0 10px; font-size: 14px; }
+.edit .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 700 14px var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--mist); }
+.field input, .field select, .field textarea { width: 100%; }
+.field textarea { font: 14px/1.55 var(--mono); resize: vertical; min-height: 280px; }
+.field small { font-size: 13px; }
+.toggles { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0 4px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: 700 15px var(--display); text-transform: uppercase; letter-spacing: .08em; }
+.toggle input { appearance: none; width: 38px; height: 20px; margin: 0; padding: 0; border: 0; background: var(--night-3); position: relative; cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); transition: background .15s; }
+.toggle input::after { content: ""; position: absolute; top: 3px; left: 4px; width: 14px; height: 14px; background: var(--mist); transition: left .15s, background .15s; }
+.toggle input:checked { background: var(--flamingo); }
+.toggle input:checked::after { left: 18px; background: var(--night-0); }
+.toggle input:disabled { opacity: .5; }
+.side .panel .btn + .btn { margin-top: 10px; }
+td .tag { display: inline-block; margin-top: 4px; }
+
 /* footer, as on vimp.app */
 .foot { padding: 10px 0 50px; color: var(--mist-2); font-size: 14px; }
 .foot .stripe { margin-bottom: 24px; height: 8px; }
@@ -188,7 +211,8 @@ td { padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: top;
 .foot .soc a:hover { color: var(--sand); text-decoration: none; }
 
 @media (max-width: 900px) {
-  .detail { grid-template-columns: 1fr; }
+  .detail, .editor { grid-template-columns: 1fr; }
+  .previewcol { position: static; max-height: none; }
   .side { position: static; }
   .md { padding: 22px 18px; }
 }
@@ -196,6 +220,7 @@ td { padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: top;
   .wrap { padding: 0 16px; }
   .top .wrap { flex-wrap: wrap; gap: 10px 16px; padding-top: 12px; padding-bottom: 12px; }
   nav { order: 3; flex-basis: 100%; }
+  .edit .cols { grid-template-columns: 1fr; }
   .brand .sig { display: none; }
   .disc { opacity: .1; width: 300px; height: 300px; }
 }

@@ -72,3 +72,13 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at  INTEGER NOT NULL,
   resolved    INTEGER NOT NULL DEFAULT 0
 );
+
+-- What an owner or an admin changed on a resource's page, kept apart from the packages: a field here wins over the
+-- newest approved version's vimp-resource.json and README, and stays when a new version comes. JSON object of
+-- title, summary, homepage, authors, tags, license, readme; a field taken out goes back to the package's.
+CREATE TABLE IF NOT EXISTS resource_edits (
+  name        TEXT PRIMARY KEY REFERENCES resources(name),
+  fields      TEXT NOT NULL DEFAULT '{}',
+  edited_by   TEXT NOT NULL DEFAULT '',
+  edited_at   INTEGER NOT NULL DEFAULT 0
+);

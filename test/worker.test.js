@@ -125,3 +125,50 @@ test("hidden resources leave the list and the launcher; banned players lose thei
   assert.equal((await post("/api/admin/ban", { user: "discord:1" })).status, 200);
   assert.equal((await body(await call(env, "/api/me", { headers: ana }))).user, null);
 });
+
+test("owners and admins edit a page; the edits stay when a new version comes", async () => {
+  const env = fakeEnv({ PUBLISH_TOKEN: TOKEN, ADMINS: "discord:9" });
+  const mod = await player(env, "discord:9", "Mod");
+  const ana = await player(env, "discord:1", "Ana");
+  const bob = await player(env, "discord:2", "Bob");
+  assert.equal((await upload(env, pkg("radio", "1.0.0"), ana)).status, 201);
+  await call(env, "/api/admin/review", { method: "POST", body: JSON.stringify({ name: "radio", version: "1.0.0", approve: true }), headers: mod });
+  const edit = (b, h) => call(env, "/api/resource", { method: "POST", body: JSON.stringify(b), headers: h });
+
+  assert.equal((await edit({ name: "radio", fields: { summary: "Nope" } }, bob)).status, 403, "not the owner");
+  assert.equal((await edit({ name: "radio", fields: { summary: "Nope" } }, { cookie: ana.cookie, origin: "https://evil.example" })).status, 401);
+  assert.equal((await edit({ name: "radio", official: true }, ana)).status, 403, "official is for admins");
+  const bad = await edit({ name: "radio", fields: { homepage: "javascript:alert(1)", tags: ["Bad Tag"], owner_id: "x" } }, ana);
+  assert.equal(bad.status, 422);
+  assert.equal((await body(bad)).problems.length, 3);
+
+  const ok = await edit({ name: "radio", fields: { summary: "A radio for cars", homepage: "https://github.com/a/radio", readme: "# Radio\n\n**new**" } }, ana);
+  assert.equal(ok.status, 200);
+  let r = (await body(await call(env, "/api/resources/radio", { headers: ana }))).resource;
+  assert.equal(r.summary, "A radio for cars");
+  assert.equal(r.homepage, "https://github.com/a/radio");
+  assert.equal(r.readme, "# Radio\n\n**new**");
+  assert.deepEqual(r.edited.sort(), ["homepage", "readme", "summary"]);
+
+  await upload(env, pkg("radio", "1.1.0", { title: "Car radio" }), ana);
+  await call(env, "/api/admin/review", { method: "POST", body: JSON.stringify({ name: "radio", version: "1.1.0", approve: true }), headers: mod });
+  r = (await body(await call(env, "/api/resources/radio"))).resource;
+  assert.equal(r.latest, "1.1.0");
+  assert.equal(r.title, "Car radio", "a field nobody edited follows the package");
+  assert.equal(r.summary, "A radio for cars", "an edited one stays");
+
+  assert.equal((await edit({ name: "radio", fields: { summary: null } }, ana)).status, 200);
+  assert.equal((await body(await call(env, "/api/resources/radio"))).resource.summary, "radio 1.1.0", "back to the package's");
+
+  assert.equal((await edit({ name: "radio", official: true, hidden: false, owner: "discord:2" }, mod)).status, 200);
+  r = (await body(await call(env, "/api/resources/radio", { headers: bob }))).resource;
+  assert.equal(r.official, true);
+  assert.equal(r.owner, "Bob");
+  assert.equal((await edit({ name: "radio", owner: "discord:404" }, mod)).status, 422);
+
+  const all = await body(await call(env, "/api/admin/all", { headers: mod }));
+  assert.equal(all.resources[0].name, "radio");
+  assert.equal(all.resources[0].versions, 2);
+  assert.ok(all.users.find((u) => u.id === "discord:9").admin);
+  assert.equal((await call(env, "/api/admin/all", { headers: ana })).status, 403);
+});

@@ -1,7 +1,7 @@
 // resources.vimp.app on one Cloudflare Worker: the API (docs/API.md), the sign-in, the downloads, and the site's
 // own files (public/, served by the ASSETS binding). Bindings (wrangler.toml.example): DB (D1), FILES (R2), ASSETS;
 // DISCORD_CLIENT_ID; secrets DISCORD_CLIENT_SECRET, PUBLISH_TOKEN; ADMINS (user ids, comma separated).
-import { check, compareVersions, PackageError, LIMITS, NAME_RE, VERSION_RE, PERSONAL } from "./package.js";
+import { check, compareVersions, PackageError, LIMITS, NAME_RE, VERSION_RE, PERSONAL, LICENSE_RE, TAG_RE } from "./package.js";
 
 const DAY = 86400000;
 const SESSION_DAYS = 30;
@@ -177,7 +177,11 @@ async function one(req, env, name) {
     `SELECT * FROM versions WHERE name = ? ${mine ? "" : "AND status = 'approved'"} ORDER BY created_at DESC LIMIT 100`,
   ).bind(name).all();
   results.sort((a, b) => compareVersions(b.version, a.version));
-  return json({ resource: { ...resourceOut(r), readme: r.readme, hidden: mine ? !!r.hidden : undefined }, versions: results.map((v) => versionOut(v, name)), mine: !!mine });
+  const edited = mine ? Object.keys(await editsOf(env, name)) : undefined;
+  return json({
+    resource: { ...resourceOut(r), readme: r.readme, hidden: mine ? !!r.hidden : undefined, edited },
+    versions: results.map((v) => versionOut(v, name)), mine: !!mine, admin: !!(me && me.admin),
+  });
 }
 
 /** The launcher's list: every resource with an approved version, its newest, with what installing it needs. */
@@ -232,11 +236,66 @@ async function refreshLatest(env, name) {
     await env.DB.prepare("UPDATE resources SET latest = '', updated_at = ? WHERE name = ?").bind(Date.now(), name).run();
     return;
   }
-  const m = parse(top.meta, {});
+  const m = { ...parse(top.meta, {}), readme: top.readme || "", ...(await editsOf(env, name)) };
   await env.DB.prepare(
     "UPDATE resources SET latest = ?, title = ?, summary = ?, authors = ?, tags = ?, license = ?, homepage = ?, readme = ?, updated_at = ? WHERE name = ?",
   ).bind(top.version, m.title, m.summary, JSON.stringify(m.authors || []), JSON.stringify(m.tags || []), m.license || "",
-    m.homepage || "", top.readme || "", Date.now(), name).run();
+    m.homepage || "", m.readme || "", Date.now(), name).run();
+}
+
+async function editsOf(env, name) {
+  const row = await env.DB.prepare("SELECT fields FROM resource_edits WHERE name = ?").bind(name).first();
+  return row ? parse(row.fields, {}) : {};
+}
+
+const oneLine = (s, min, max) => typeof s === "string" && s.trim().length >= min && s.length <= max && !/[\r\n]/.test(s);
+/** The fields of a page that can be changed, with what each takes (as in vimp-resource.json, docs/FORMAT.md): [value] or an error. */
+const EDITABLE = {
+  title: (v) => (oneLine(v, 1, 48) ? [v.trim()] : "title: 1 to 48 characters, one line"),
+  summary: (v) => (oneLine(v, 1, 140) ? [v.trim()] : "summary: 1 to 140 characters, one line"),
+  homepage: (v) => (typeof v === "string" && /^https:\/\/[^\s<>"]{3,200}$/.test(v.trim()) ? [v.trim()] : "homepage: an https:// address"),
+  license: (v) => (typeof v === "string" && LICENSE_RE.test(v.trim()) ? [v.trim()] : "license: an SPDX id (MIT, GPL-3.0-only, ...) or proprietary"),
+  authors: (v) => (Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every((a) => oneLine(a, 1, 48)) ? [v.map((a) => a.trim())] : "authors: 1 to 8 names"),
+  tags: (v) => (Array.isArray(v) && v.length <= 8 && v.every((t) => typeof t === "string" && TAG_RE.test(t)) ? [v] : "tags: up to 8 lowercase words"),
+  readme: (v) => (typeof v === "string" && v.length <= 20000 ? [v.replace(/\r\n?/g, "\n")] : "readme: 20000 characters at most"),
+};
+
+/**
+ * POST /api/resource: its owner or an admin changes what its page shows. `fields`: a value sets it, null takes the
+ * change out (back to the package's). Admins can also set `official`, `hidden` and `owner` (a user id).
+ */
+async function editResource(req, env) {
+  const me = await who(req, env, true);
+  if (!me || me.viaToken) return fail(401, "sign in first");
+  const b = parse(await req.text(), {});
+  const r = typeof b.name === "string" && (await env.DB.prepare("SELECT owner_id FROM resources WHERE name = ?").bind(b.name).first());
+  if (!r) return fail(404, "no such resource");
+  if (!me.admin && r.owner_id !== me.user.id) return fail(403, "only its owner or an admin can change it");
+  const asAdmin = ["official", "hidden", "owner"].filter((k) => b[k] !== undefined);
+  if (asAdmin.length && !me.admin) return fail(403, `admins only: ${asAdmin.join(", ")}`);
+  const edits = await editsOf(env, b.name);
+  const problems = [];
+  for (const [k, v] of Object.entries(b.fields && typeof b.fields === "object" ? b.fields : {})) {
+    if (!EDITABLE[k]) { problems.push(`${k}: cannot be changed here`); continue; }
+    if (v === null) { delete edits[k]; continue; }
+    const out = EDITABLE[k](v);
+    if (Array.isArray(out)) edits[k] = out[0];
+    else problems.push(out);
+  }
+  if (b.owner !== undefined && !(typeof b.owner === "string" && (await env.DB.prepare("SELECT 1 FROM users WHERE id = ?").bind(b.owner).first())))
+    problems.push("owner: no such user");
+  if (problems.length) return fail(422, "nothing was changed", { problems });
+  const now = Date.now();
+  const stmts = [env.DB.prepare(
+    `INSERT INTO resource_edits (name, fields, edited_by, edited_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(name) DO UPDATE SET fields = excluded.fields, edited_by = excluded.edited_by, edited_at = excluded.edited_at`,
+  ).bind(b.name, JSON.stringify(edits), me.user.id, now)];
+  if (typeof b.official === "boolean") stmts.push(env.DB.prepare("UPDATE resources SET official = ? WHERE name = ?").bind(b.official ? 1 : 0, b.name));
+  if (typeof b.hidden === "boolean") stmts.push(env.DB.prepare("UPDATE resources SET hidden = ? WHERE name = ?").bind(b.hidden ? 1 : 0, b.name));
+  if (typeof b.owner === "string") stmts.push(env.DB.prepare("UPDATE resources SET owner_id = ? WHERE name = ?").bind(b.owner, b.name));
+  await env.DB.batch(stmts);
+  await refreshLatest(env, b.name);
+  return json({ ok: true, edited: Object.keys(edits) });
 }
 
 async function upload(req, env) {
@@ -358,6 +417,24 @@ async function resolveReport(req, env) {
   return json({ ok: true });
 }
 
+/** Every resource, hidden ones and ones with no approved version too, for the admins' page. */
+async function allResources(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT r.*, u.name AS owner_name,
+            (SELECT COUNT(*) FROM versions v WHERE v.name = r.name) AS versions,
+            (SELECT COUNT(*) FROM versions v WHERE v.name = r.name AND v.status = 'pending') AS pending
+     FROM resources r JOIN users u ON u.id = r.owner_id ORDER BY r.official DESC, r.name`,
+  ).all();
+  const { results: users } = await env.DB.prepare(
+    `SELECT u.id, u.name, u.banned, u.created_at, (SELECT COUNT(*) FROM resources r WHERE r.owner_id = u.id) AS resources
+     FROM users u ORDER BY u.created_at DESC LIMIT 500`,
+  ).all();
+  return json({
+    resources: results.map((r) => ({ ...resourceOut(r), ownerId: r.owner_id, hidden: !!r.hidden, versions: r.versions, pending: r.pending })),
+    users: users.map((u) => ({ id: u.id, name: u.name, banned: !!u.banned, admin: admins(env).has(u.id), resources: u.resources, createdAt: u.created_at })),
+  });
+}
+
 async function ban(req, env) {
   const b = parse(await req.text(), {});
   if (typeof b.user !== "string" || b.user === OFFICIAL) return fail(400, "need user");
@@ -389,6 +466,7 @@ export default {
       if (p === "/api/mine" && m === "GET") return await mine(req, env);
       if (p === "/api/versions" && m === "POST") return await upload(req, env);
       if (p === "/api/report" && m === "POST") return await report(req, env);
+      if (p === "/api/resource" && m === "POST") return await editResource(req, env);
       if (p === "/auth/discord" && m === "GET") return await discordStart(req, env);
       if (p === "/auth/discord/callback" && m === "GET") return await discordDone(req, env);
       if (p === "/auth/fluxer") return fail(501, "Fluxer sign-in is coming: use Discord for now");
@@ -398,6 +476,7 @@ export default {
         const me = await adminOnly(req, env, write);
         if (!me) return fail(403, "admins only");
         if (p === "/api/admin/queue" && m === "GET") return await queue(env);
+        if (p === "/api/admin/all" && m === "GET") return await allResources(env);
         if (p === "/api/admin/review" && m === "POST") return await review(req, env, me);
         if (p === "/api/admin/resource" && m === "POST") return await setResource(req, env);
         if (p === "/api/admin/report" && m === "POST") return await resolveReport(req, env);

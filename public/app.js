@@ -107,6 +107,14 @@ async function resource(name) {
         ? h("p", { class: "muted" }, "In the VI:MP launcher: Resources, then Install. It goes into your server's resources folder and its server.cfg.")
         : h("p", { class: "muted" }, "In the VI:MP launcher: Resources, then Install. Only you see it, on any server that allows personal pages."),
       latest && latest.status === "approved" && h("a", { class: "btn ghost", href: latest.url }, `Download v${latest.version} (${size(latest.size)})`),
+      r.homepage && h("a", { class: "btn ghost", href: r.homepage, rel: "noopener nofollow ugc", target: "_blank" }, sourceLabel(r.homepage)),
+    ),
+    d.mine && h("div", { class: "panel" },
+      h("h3", {}, d.admin ? "Admin" : "Yours"),
+      h("a", { class: "btn", href: `#/edit/${r.name}` }, "Edit page"),
+      d.admin && h("div", { class: "toggles" },
+        toggle("Official", r.official, (on) => setFlags(r.name, { official: on })),
+        toggle("Hidden", r.hidden, (on) => setFlags(r.name, { hidden: on }))),
     ),
     h("div", { class: "panel" },
       h("h3", {}, "About"),
@@ -116,7 +124,8 @@ async function resource(name) {
         h("dt", {}, "License"), h("dd", {}, r.license),
         latest && latest.minVimp && [h("dt", {}, "VI:MP"), h("dd", {}, `${latest.minVimp} or newer`)],
         latest && latest.dependencies.length > 0 && [h("dt", {}, "Needs"), h("dd", {}, latest.dependencies.join(", "))],
-        r.homepage && [h("dt", {}, "Home"), h("dd", {}, h("a", { href: r.homepage, rel: "noopener nofollow ugc", target: "_blank" }, r.homepage))],
+        r.homepage && [h("dt", {}, "Home"), h("dd", {}, h("a", { href: r.homepage, rel: "noopener nofollow ugc", target: "_blank" }, r.homepage.replace(/^https:\/\/(www\.)?/, "")))],
+        r.owner && [h("dt", {}, "Owner"), h("dd", {}, r.owner)],
         h("dt", {}, "Downloads"), h("dd", {}, String(r.downloads)),
       ),
     ),
@@ -131,7 +140,10 @@ async function resource(name) {
     ...d.versions.map((v) => h("tr", {},
       h("td", {}, v.status === "approved" || d.mine ? h("a", { href: v.url }, v.version) : v.version),
       h("td", {}, when(v.createdAt)), h("td", {}, size(v.size)), h("td", { class: "mono" }, v.sha256),
-      d.mine && h("td", {}, h("span", { class: `tag ${v.status}` }, v.status), v.reason ? h("div", { class: "muted" }, v.reason) : "")))));
+      d.mine && h("td", {}, h("span", { class: `tag ${v.status}` }, v.status), v.reason ? h("div", { class: "muted" }, v.reason) : "",
+        d.admin && h("div", { class: "row", style: "margin-top:8px" },
+          v.status !== "approved" && h("button", { class: "ok small", onclick: () => reviewVersion(r.name, v.version, true).then(() => resource(r.name)) }, "Approve"),
+          v.status !== "rejected" && h("button", { class: "bad small", onclick: () => reviewVersion(r.name, v.version, false).then(() => resource(r.name)) }, "Reject")))))));
   show(
     h("div", { class: "meta" }, kindTag(r.kind), r.official && h("span", { class: "tag official" }, "Official"), r.hidden && h("span", { class: "tag rejected" }, "Hidden")),
     h("h1", {}, r.title),
@@ -144,6 +156,98 @@ async function resource(name) {
       side),
   );
 }
+const sourceLabel = (url) => (/^https:\/\/(www\.)?github\.com\//.test(url) ? "Source on GitHub" : /^https:\/\/(www\.)?gitlab\.com\//.test(url) ? "Source on GitLab" : "Website");
+function toggle(label, on, change) {
+  const box = h("input", { type: "checkbox", checked: !!on });
+  box.addEventListener("change", async () => { box.disabled = true; try { await change(box.checked); } catch (e) { box.checked = !box.checked; alert(e.message); } box.disabled = false; });
+  return h("label", { class: "toggle" }, box, h("span", {}, label));
+}
+const setFlags = (name, flags) => post("/api/resource", { name, ...flags });
+async function reviewVersion(name, version, approve) {
+  let reason = "";
+  if (!approve) { reason = prompt(`Why is ${name} ${version} rejected? (the publisher sees this)`); if (!reason) return; }
+  try { await post("/api/admin/review", { name, version, approve, reason }); } catch (e) { alert(e.message); }
+}
+
+// ---- editing a page (its owner, or an admin) ----------------------------------------------------------------
+async function edit(name) {
+  let d;
+  try { d = await api(`/api/resources/${encodeURIComponent(name)}`); } catch (e) { return show(error(e)); }
+  if (!d.mine) return show(h("div", { class: "note err" }, "Only its owner or an admin can change this page."));
+  const r = d.resource;
+  const edited = new Set(r.edited || []);
+  let users = [];
+  if (d.admin) { try { users = (await api("/api/admin/all")).users; } catch { /* the owner field stays as it is */ } }
+  const out = h("div", {});
+  const fields = {};
+  const field = (key, label, input, hint) => {
+    fields[key] = input;
+    const undo = edited.has(key) && h("button", { type: "button", class: "ghost small", title: "Take your change out: the package's value comes back",
+      onclick: async () => { await save({ fields: { [key]: null } }, "Back to the package's value."); } }, "Use the package's");
+    return h("div", { class: "field" }, h("label", {}, h("span", {}, label), edited.has(key) && h("span", { class: "tag pending" }, "edited"), undo), input, hint && h("small", { class: "muted" }, hint));
+  };
+  const text = (v, attrs = {}) => h("input", { type: "text", value: v || "", ...attrs });
+  const readme = h("textarea", { rows: 18, spellcheck: "false" });
+  readme.value = r.readme || "";
+  const preview = h("article", { class: "md", onclick: readmeAnchor });
+  const draw = () => preview.replaceChildren(renderMarkdown(readme.value, { dropTitle: [r.name, fields.title.value], shift: 1, idPrefix: "readme-" }));
+  let timer;
+  readme.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
+  const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+  async function save(body, done) {
+    out.replaceChildren(h("div", { class: "note" }, "Saving..."));
+    try {
+      await post("/api/resource", { name: r.name, ...body });
+      await edit(r.name);
+      view.prepend(h("div", { class: "note" }, done || "Saved.", " ", h("a", { href: `#/r/${r.name}` }, "See the page")));
+    } catch (e) {
+      out.replaceChildren(h("div", { class: "note err" }, e.message, e.body && e.body.problems && h("ul", { class: "problems" }, ...e.body.problems.map((p) => h("li", {}, p)))));
+    }
+  }
+  const owner = d.admin && users.length > 0 && h("select", {}, ...users.map((u) => h("option", { value: u.id, selected: u.name === r.owner }, `${u.name} (${u.id})`)));
+  const official = d.admin && h("input", { type: "checkbox", checked: !!r.official });
+  const hidden = d.admin && h("input", { type: "checkbox", checked: !!r.hidden });
+  const form = h("form", { class: "edit stack", onsubmit: (e) => {
+    e.preventDefault();
+    const f = {
+      title: fields.title.value, summary: fields.summary.value, homepage: fields.homepage.value.trim() || null,
+      license: fields.license.value, authors: list(fields.authors.value), tags: list(fields.tags.value), readme: readme.value,
+    };
+    // Send only what changed, so the rest keeps following the package.
+    const was = { title: r.title, summary: r.summary, homepage: r.homepage || null, license: r.license, authors: r.authors, tags: r.tags, readme: r.readme || "" };
+    for (const k of Object.keys(f)) if (JSON.stringify(f[k]) === JSON.stringify(was[k])) delete f[k];
+    const body = { fields: f };
+    if (d.admin) {
+      if (official.checked !== !!r.official) body.official = official.checked;
+      if (hidden.checked !== !!r.hidden) body.hidden = hidden.checked;
+      if (owner && owner.value && users.find((u) => u.id === owner.value).name !== r.owner) body.owner = owner.value;
+    }
+    save(body);
+  } },
+    h("div", { class: "cols" },
+      field("title", "Title", text(r.title, { maxlength: 48, required: true })),
+      field("license", "License", text(r.license, { maxlength: 40, required: true }), "An SPDX id: MIT, GPL-3.0-only, ... or proprietary")),
+    field("summary", "Summary", text(r.summary, { maxlength: 140, required: true }), "One line, 140 characters at most"),
+    field("homepage", "Source or website", text(r.homepage, { placeholder: "https://github.com/you/your-resource" }), "An https:// address: shown as a button on the page"),
+    h("div", { class: "cols" },
+      field("authors", "Authors", text(r.authors.join(", ")), "Comma separated, up to 8"),
+      field("tags", "Tags", text(r.tags.join(", ")), "Comma separated lowercase words, up to 8")),
+    d.admin && h("div", { class: "panel" }, h("h3", {}, "Admin"),
+      h("div", { class: "toggles" }, h("label", { class: "toggle" }, official, h("span", {}, "Official")), h("label", { class: "toggle" }, hidden, h("span", {}, "Hidden"))),
+      owner && h("div", { class: "field" }, h("label", {}, h("span", {}, "Owner")), owner, h("small", { class: "muted" }, "The owner can publish new versions and edit this page."))),
+    field("readme", "README (Markdown)", readme, "20000 characters at most. The preview is on the right."),
+    h("div", { class: "row" }, h("button", { type: "submit" }, "Save"), h("a", { class: "btn ghost", href: `#/r/${r.name}` }, "Cancel")),
+    out,
+  );
+  show(
+    h("div", { class: "meta" }, kindTag(r.kind), h("span", { class: "mono" }, r.name)),
+    h("h1", {}, `Edit ${r.title}`),
+    h("p", { class: "lead" }, "What you change here wins over the package and stays when a new version comes. \u201cUse the package's\u201d takes a change out."),
+    h("div", { class: "editor" }, form, h("div", { class: "previewcol" }, h("h3", { class: "caps muted" }, "Preview"), preview)),
+  );
+  draw();
+}
+
 // A README's own #links scroll to its headings: the page's routes use the hash too.
 function readmeAnchor(e) {
   const a = e.target.closest && e.target.closest('a[href^="#"]');
@@ -202,6 +306,7 @@ async function mine() {
     h("div", { class: "row", style: "margin-bottom:20px" }, h("a", { class: "btn", href: "#/upload" }, "Publish a version")),
     ...(d.resources.length ? d.resources.map((r) => h("div", { class: "panel", style: "margin-bottom:14px" },
       h("div", { class: "row" }, h("a", { href: `#/r/${r.name}` }, h("b", {}, r.title)), kindTag(r.kind), r.official && h("span", { class: "tag official" }, "Official"),
+        h("a", { class: "btn ghost small", href: `#/edit/${r.name}` }, "Edit page"),
         r.hidden && h("span", { class: "tag rejected" }, "Hidden by the VI:MP team")),
       h("table", { style: "margin-top:10px" }, ...r.versions.map((v) => h("tr", {}, h("td", {}, v.version), h("td", {}, h("span", { class: `tag ${v.status}` }, v.status)),
         h("td", { class: "muted" }, v.reason || ""), h("td", {}, when(v.createdAt))))))) : [h("div", { class: "empty" }, "You have not published anything yet.")]),
@@ -211,15 +316,15 @@ async function mine() {
 // ---- review (admins) --------------------------------------------------------------------------------------
 async function admin() {
   if (!me.admin) return show(h("p", {}, "Admins only."));
-  let d;
-  try { d = await api("/api/admin/queue"); } catch (e) { return show(error(e)); }
+  let d, all;
+  try { [d, all] = await Promise.all([api("/api/admin/queue"), api("/api/admin/all")]); } catch (e) { return show(error(e)); }
   const review = async (v, approve) => {
     let reason = "";
     if (!approve) { reason = prompt(`Why is ${v.name} ${v.version} rejected? (the publisher sees this)`); if (!reason) return; }
     try { await post("/api/admin/review", { name: v.name, version: v.version, approve, reason }); admin(); } catch (e) { alert(e.message); }
   };
   show(
-    h("h1", {}, "Review"),
+    h("h1", {}, "Admin"),
     h("p", { class: "lead" }, "Download each version and read its code before approving: a server resource runs on servers and is sent to every player."),
     head(`Waiting (${d.pending.length})`),
     ...(d.pending.length ? d.pending.map((v) => h("div", { class: "panel", style: "margin-bottom:14px" },
@@ -237,6 +342,26 @@ async function admin() {
       h("div", { class: "row" },
         h("button", { class: "bad", onclick: async () => { await post("/api/admin/resource", { name: p.name, hidden: true }); await post("/api/admin/report", { id: p.id }); admin(); } }, "Hide the resource"),
         h("button", { class: "ghost", onclick: async () => { await post("/api/admin/report", { id: p.id }); admin(); } }, "Dismiss")))) : [h("p", { class: "muted" }, "No reports.")]),
+    head(`All resources (${all.resources.length})`),
+    h("div", { class: "tablewrap" }, h("table", {},
+      h("tr", {}, h("th", {}, "Resource"), h("th", {}, "Owner"), h("th", {}, "Latest"), h("th", {}, "Versions"), h("th", {}, "Downloads"), h("th", {}, "Official"), h("th", {}, "Hidden"), h("th", {}, "")),
+      ...all.resources.map((r) => h("tr", {},
+        h("td", {}, h("a", { href: `#/r/${r.name}` }, h("b", {}, r.title)), h("div", { class: "mono muted" }, r.name), kindTag(r.kind)),
+        h("td", {}, r.owner),
+        h("td", {}, r.latest || h("span", { class: "muted" }, "none approved")),
+        h("td", {}, String(r.versions), r.pending ? h("span", { class: "tag pending", style: "margin-left:6px" }, `${r.pending} waiting`) : ""),
+        h("td", {}, String(r.downloads)),
+        h("td", {}, toggle("", r.official, (on) => setFlags(r.name, { official: on }))),
+        h("td", {}, toggle("", r.hidden, (on) => setFlags(r.name, { hidden: on }))),
+        h("td", {}, h("a", { class: "btn ghost small", href: `#/edit/${r.name}` }, "Edit")))))),
+    head(`Players (${all.users.length})`),
+    h("div", { class: "tablewrap" }, h("table", {},
+      h("tr", {}, h("th", {}, "Name"), h("th", {}, "Id"), h("th", {}, "Resources"), h("th", {}, "Since"), h("th", {}, "Banned")),
+      ...all.users.map((u) => h("tr", {},
+        h("td", {}, h("b", {}, u.name), u.admin && h("span", { class: "tag official", style: "margin-left:8px" }, "Admin")),
+        h("td", { class: "mono" }, u.id), h("td", {}, String(u.resources)), h("td", {}, when(u.createdAt)),
+        h("td", {}, u.admin || u.id === "vimp:official" ? h("span", { class: "muted" }, "-")
+          : toggle("", u.banned, (on) => post("/api/admin/ban", { user: u.id, banned: on }))))))),
   );
 }
 
@@ -245,6 +370,7 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   for (const a of document.querySelectorAll("nav a")) a.classList.toggle("on", a.dataset.route === (parts[0] === "r" ? "" : parts[0]));
   if (parts[0] === "r" && parts[1]) return resource(decodeURIComponent(parts[1]));
+  if (parts[0] === "edit" && parts[1]) return edit(decodeURIComponent(parts[1]));
   if (parts[0] === "upload") return upload();
   if (parts[0] === "mine") return mine();
   if (parts[0] === "admin") return admin();
