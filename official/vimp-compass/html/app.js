@@ -9,6 +9,9 @@ const config = {
   scale: 1, offsetY: 12, showClock: true, showWeather: true, clock24: true,
   // "auto": learn from how you move which way the game's heading turns; "ccw": 90 is west (as in GTA V); "cw": 90 is east.
   heading: "auto", hideOnFoot: false,
+  // "camera": where you look (needs a client that sends camHeading; before that it follows the character);
+  // "character": where your character or vehicle faces.
+  follow: "camera",
 };
 
 // ---- weather: a name and an icon for each of the game's ids ------------------------------------------------------
@@ -75,6 +78,14 @@ for (let d = -360; d <= 720; d += 5) {
   }
 }
 
+// ---- the feed's headings, in degrees -----------------------------------------------------------------------------
+// Clients up to 0.3.0-beta.3 send `heading` in radians (the game's own unit) and no `camHeading`; later ones send
+// both in degrees. Without this the tape barely moved (a whole turn is 6.28 "degrees").
+const RAD = 180 / Math.PI;
+const degreesFeed = (s) => typeof s.camHeading === "number";
+const ownHeading = (s) => (degreesFeed(s) ? s.heading : s.heading * RAD);
+const shownHeading = (s) => (config.follow !== "character" && degreesFeed(s) ? s.camHeading : ownHeading(s));
+
 // ---- which way the game's heading turns ---------------------------------------------------------------------------
 // The game's heading may grow counter-clockwise (GTA V: 90 is west) or clockwise. With "auto", the page compares
 // both readings with the direction you actually move in, and keeps the one that agrees over many samples.
@@ -90,8 +101,9 @@ function learn(s, now) {
   const dy = s.position[1] - y0;
   if (now - t0 < 700 || Math.hypot(dx, dy) < 3 || (s.speed || 0) < 3) return;
   const moving = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;  // clockwise from north (+y)
-  const ccw = (360 - s.heading) % 360;
-  const cw = s.heading % 360;
+  const h = ((ownHeading(s) % 360) + 360) % 360;
+  const ccw = (360 - h) % 360;
+  const cw = h;
   const a = angleGap(moving, ccw);
   const b = angleGap(moving, cw);
   // Only clear cases count: going forward and roughly straight; reversing or sliding agrees with neither.
@@ -122,8 +134,14 @@ requestAnimationFrame(frame);
 
 function draw(s) {
   const now = performance.now();
-  if (typeof s.heading === "number") learn(s, now);
-  target = bearing(s.heading || 0);
+  if (typeof s.heading !== "number" || !isFinite(s.heading)) return;
+  learn(s, now);
+  target = bearing(shownHeading(s));
+  // No frames for a while (a page in the background gets none): move the tape with the feed instead.
+  if (now - lastFrame > 300) {
+    shown = target;
+    ticks.style.transform = `translateX(${(-shown * PX_PER_DEG).toFixed(1)}px)`;
+  }
   const d = Math.round(target) % 360;
   $("deg").textContent = `${d}°`;
   $("dir").textContent = CARD[Math.round(d / 45) % 8];
