@@ -1,0 +1,30 @@
+# Copy to wrangler.toml (git ignores it) and fill in the ids. docs/DEPLOY.md has every step.
+name = "vimp-resources"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+routes = [{ pattern = "resources.vimp.app", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/auth/*", "/dl/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vimp-resources"
+database_id = "PUT-THE-D1-DATABASE-ID-HERE"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "vimp-resources"
+
+[vars]
+DISCORD_CLIENT_ID = "PUT-THE-DISCORD-APPLICATION-ID-HERE"
+# Who reviews: user ids as the site keeps them, comma separated (discord:<your Discord user id>).
+ADMINS = ""
+
+# Secrets, never in this file:
+#   npx wrangler secret put DISCORD_CLIENT_SECRET
+#   npx wrangler secret put PUBLISH_TOKEN

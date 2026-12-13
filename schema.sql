@@ -1,0 +1,74 @@
+-- resources.vimp.app's database (Cloudflare D1, SQLite). Apply with:
+--   npx wrangler d1 execute vimp-resources --remote --file schema.sql
+-- Every statement can run again on a database that has them.
+
+CREATE TABLE IF NOT EXISTS users (
+  id          TEXT PRIMARY KEY,            -- "discord:<id>", "fluxer:<id>", or "vimp:official" (the publish token)
+  name        TEXT NOT NULL,
+  avatar      TEXT NOT NULL DEFAULT '',    -- an https:// address, or ''
+  created_at  INTEGER NOT NULL,            -- ms since 1970
+  banned      INTEGER NOT NULL DEFAULT 0
+);
+
+-- A session is a random token in an HttpOnly cookie; only its SHA-256 is kept here.
+CREATE TABLE IF NOT EXISTS sessions (
+  id          TEXT PRIMARY KEY,            -- hex SHA-256 of the token
+  user_id     TEXT NOT NULL REFERENCES users(id),
+  expires_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+
+-- A resource: its name (the folder's, what servers ensure) is owned by whoever published it first.
+CREATE TABLE IF NOT EXISTS resources (
+  name        TEXT PRIMARY KEY,
+  owner_id    TEXT NOT NULL REFERENCES users(id),
+  title       TEXT NOT NULL,
+  kind        TEXT NOT NULL,               -- server, page, theme
+  summary     TEXT NOT NULL,
+  readme      TEXT NOT NULL DEFAULT '',
+  authors     TEXT NOT NULL DEFAULT '[]',  -- JSON
+  tags        TEXT NOT NULL DEFAULT '[]',  -- JSON
+  license     TEXT NOT NULL DEFAULT '',
+  homepage    TEXT NOT NULL DEFAULT '',
+  official    INTEGER NOT NULL DEFAULT 0,
+  hidden      INTEGER NOT NULL DEFAULT 0,  -- taken down by an admin
+  latest      TEXT NOT NULL DEFAULT '',    -- newest approved version, '' while none is
+  downloads   INTEGER NOT NULL DEFAULT 0,
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS resources_owner ON resources(owner_id);
+
+-- A version never changes once uploaded: its zip is at R2 key "<name>/<version>.zip".
+CREATE TABLE IF NOT EXISTS versions (
+  name          TEXT NOT NULL REFERENCES resources(name),
+  version       TEXT NOT NULL,
+  status        TEXT NOT NULL,             -- pending, approved, rejected
+  sha256        TEXT NOT NULL,
+  size          INTEGER NOT NULL,          -- the zip's bytes
+  unpacked      INTEGER NOT NULL,
+  files         INTEGER NOT NULL,
+  min_vimp      TEXT NOT NULL DEFAULT '',
+  dependencies  TEXT NOT NULL DEFAULT '[]',-- JSON
+  convars       TEXT NOT NULL DEFAULT '[]',-- JSON
+  page          TEXT NOT NULL DEFAULT '',  -- page kind: its HTML file
+  meta          TEXT NOT NULL,             -- vimp-resource.json as uploaded
+  readme        TEXT NOT NULL DEFAULT '',  -- the folder's README.md (20000 characters at most)
+  uploaded_by   TEXT NOT NULL REFERENCES users(id),
+  created_at    INTEGER NOT NULL,
+  reviewed_by   TEXT NOT NULL DEFAULT '',
+  reviewed_at   INTEGER NOT NULL DEFAULT 0,
+  reason        TEXT NOT NULL DEFAULT '',  -- why it was rejected
+  PRIMARY KEY (name, version)
+);
+CREATE INDEX IF NOT EXISTS versions_status ON versions(status, created_at);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT NOT NULL,
+  version     TEXT NOT NULL DEFAULT '',
+  user_id     TEXT NOT NULL REFERENCES users(id),
+  reason      TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  resolved    INTEGER NOT NULL DEFAULT 0
+);

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VI:MP Resources</title>
+  <meta name="description" content="Resources for VI:MP servers and players: install them in one click from the VI:MP launcher.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/"><b>VI:MP</b><span>Resources</span></a>
+    <nav id="nav">
+      <a href="#/" data-route="">Browse</a>
+      <a href="#/upload" data-route="upload">Publish</a>
+      <a href="#/mine" data-route="mine" id="nav-mine" hidden>My resources</a>
+      <a href="#/admin" data-route="admin" id="nav-admin" hidden>Review</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </header>
+  <main id="view" aria-live="polite"></main>
+  <footer class="foot">
+    <span>VI:MP is a fan project, not affiliated with Rockstar Games or Take-Two.</span>
+    <a href="https://vimp.app">vimp.app</a>
+    <a href="https://github.com/VI-MP/resources/blob/main/docs/FORMAT.md">Package format</a>
+  </footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

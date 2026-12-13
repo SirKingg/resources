@@ -1,0 +1,11 @@
+{
+  "name": "vimp-resources",
+  "private": true,
+  "type": "module",
+  "description": "resources.vimp.app: the VI:MP resource hub (website, API and launcher catalog)",
+  "scripts": {
+    "test": "node --test",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  }
+}
