@@ -26,3 +26,77 @@ schema.sql        the database
 tools/            pack.mjs (makes a package), dev.mjs (the site on your PC)
 test/             npm test
 ```
+
+## Putting it online (Cloudflare)
+
+From a PowerShell, on a PC signed in to the Cloudflare account that has `vimp.app`, with a VI-MP checkout beside this
+repo (a folder named `VI-MP`). [docs/DEPLOY.md](docs/DEPLOY.md) explains each step.
+
+**1. Get the repo and sign in**
+
+```powershell
+git clone git@github.com:VI-MP/resources.git
+```
+```powershell
+cd resources; npm install
+```
+```powershell
+npx wrangler login
+```
+
+**2. The database and the storage** (once). The first command prints a `database_id`: copy it.
+
+```powershell
+npx wrangler d1 create vimp-resources
+```
+```powershell
+npx wrangler r2 bucket create vimp-resources
+```
+
+If Cloudflare asks to turn R2 on, do it in the dashboard (R2 has a free tier).
+
+**3. Settings.** Copy `wrangler.toml.example` to `wrangler.toml` (git ignores it) and fill in:
+
+- `database_id`: the one from step 2;
+- `DISCORD_CLIENT_ID = "1581710184504361142"` (the "VI:MP Resources" Discord application);
+- `ADMINS = "discord:<a Discord user id>,discord:<another>"`: who reviews uploads (Discord: Settings → Advanced →
+  Developer Mode, then right-click yourself → Copy User ID).
+
+**4. The tables, then publish**
+
+```powershell
+npx wrangler d1 execute vimp-resources --remote --file schema.sql
+```
+```powershell
+npx wrangler deploy
+```
+
+It must end with `vimp-resources` deployed on `resources.vimp.app (custom domain)`. Use these commands rather than
+creating a Worker in the dashboard: they name it, bind the database, the storage and the site's files, and add the
+domain. Cloudflare can take a couple of minutes to make the domain.
+
+**5. Secrets.** Paste each one into the terminal when wrangler asks: never in a file, a commit or a chat.
+
+```powershell
+npx wrangler secret put DISCORD_CLIENT_SECRET
+```
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+```powershell
+npx wrangler secret put PUBLISH_TOKEN
+```
+
+The Discord secret comes from the Discord application (OAuth2 → Reset Secret), whose redirect must be
+`https://resources.vimp.app/auth/discord/callback`. The second command makes the publish token, the third puts it
+in Cloudflare: keep a copy in a password manager, it is needed again for each official release.
+
+**6. VI:MP's own resources** (the speedometer, oxmysql and mysql-async):
+
+```powershell
+$env:PUBLISH_TOKEN = "<the publish token>"; node tools/publish-official.mjs
+```
+
+**7. Check:** https://resources.vimp.app shows them, and https://resources.vimp.app/api/catalog lists them.
+
+Later changes to the site: `git pull`, then `npx wrangler deploy` again (and `schema.sql` again if it changed).
