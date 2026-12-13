@@ -20,6 +20,34 @@ What `resources.vimp.app` accepts and what the VI:MP launcher installs: one `.zi
 - A `theme` only changes the colours, fonts and pictures of VI:MP's own interface.
 - A server can turn personal pages off for its players (`vimp_personal 0`); themes always stay.
 
+### What a page gets
+
+Ten times a second, a `message` event whose `data` is the client's feed (VI:MP 0.2.9-beta.6 and newer):
+
+```js
+addEventListener("message", (e) => {
+  const s = e.data;
+  if (s.type !== "vimp:state") return;
+  // s.kmh, s.mph, s.speed (m/s), s.health, s.maxHealth, s.alive, s.position [x, y, z], s.heading,
+  // s.vehicle (null on foot, else { driver, engine, body }: 0 to 1000), s.time { hour, minute },
+  // s.weather (e.g. "am_sunny", or null), s.voice { on, talking, mode: "ptt" | "open", range }, s.paused
+});
+```
+
+The page sits over the whole game window, transparent, and never gets the mouse or the keyboard. It may load only
+its own files (`fetch("data.json")` works; anything on the internet is refused), and is hidden under the pause menu.
+
+### `theme.json`
+
+```json
+{ "colors": { "flamingo": "#3366FF", "sunset": "#33CCFF" } }
+```
+
+The colours of VI:MP's own interface, `#RRGGBB`, any of: `night0` (darkest background), `night2` (panels),
+`flamingo` (main accent), `sunset` (second accent), `aqua` (highlights), `sun` (gold, the badge), `sand` (text),
+`mist`, `mist2` (quieter text, lines), `ok`, `warn`, `danger`. The rest stay VI:MP's. Fonts and pictures are for a
+later version.
+
 ## Layout
 
 The zip holds **one folder**, named as the resource, and everything is inside it:
