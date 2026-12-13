@@ -4,6 +4,10 @@ import { deflateRawSync } from "node:zlib";
 import { zip } from "../tools/zipwrite.mjs";
 import { entries, read } from "../src/zip.js";
 import { check, compareVersions, PackageError } from "../src/package.js";
+import { packFolder } from "../tools/pack.mjs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const meta = (over = {}) => JSON.stringify({
   name: "vimp-speedometer", title: "Speedometer", version: "1.0.3", kind: "server",
@@ -110,4 +114,17 @@ test("versions order releases above their betas", () => {
   assert.equal(compareVersions("1.0.0-beta.2", "1.0.0"), -1);
   assert.equal(compareVersions("1.0.0-beta.10", "1.0.0-beta.9"), 1);
   assert.equal(compareVersions("0.10.0", "0.9.9"), 1);
+});
+
+test("pack leaves out what it is told to", async () => {
+  const root = mkdtempSync(join(tmpdir(), "vimp-pack-"));
+  const dir = join(root, "my-res");
+  mkdirSync(join(dir, "tools"), { recursive: true });
+  writeFileSync(join(dir, "fxmanifest.lua"), "fx_version 'cerulean'");
+  writeFileSync(join(dir, "tools", "build.ps1"), "x");
+  const meta = { name: "my-res", title: "Mine", version: "1.0.0", kind: "server", summary: "Mine.", authors: ["me"], license: "MIT" };
+  assert.ok((await problems(packFolder(dir, meta))).some((p) => /\.ps1/.test(p)), "without exclude the .ps1 is refused");
+  const r = await check(packFolder(dir, meta, ["tools/"]));
+  assert.equal(r.files, 2);
+  rmSync(root, { recursive: true, force: true });
 });

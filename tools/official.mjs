@@ -1,32 +1,72 @@
-// VI:MP's own resources, as packages for the hub: the ones in a VI-MP checkout's testdata/example/resources.
-// Until each has its own vimp-resource.json, the hub's fields come from OFFICIAL (the version from fxmanifest.lua).
+// VI:MP's own resources, as packages for the hub. Each comes from a checkout of the repo it lives in:
+//   vimp     a VI-MP checkout (VIMP_REPO, else ../VI-MP): testdata/example/resources/<name>
+//   trainer  a bcortezf/vimp-resources checkout (VIMP_TRAINER_REPO, else ../bcortezf-vimp-resources): resources/<name>
+// Until each has its own vimp-resource.json, its hub fields are here; the version is fxmanifest.lua's. A version the
+// hub has is never published again (versions are immutable): raise `version` in fxmanifest.lua to publish a change.
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { packFolder } from "./pack.mjs";
 
-export const OFFICIAL = {
-  "vimp-speedometer": { title: "Speedometer", summary: "A sports car speedometer: speed, revs, gear and the car's health, bottom right.", tags: ["hud", "vehicles"] },
-  oxmysql: { title: "oxmysql", summary: "oxmysql's API over VI:MP's built-in database: ESX and QBCore resources save without a MySQL server.", tags: ["database", "framework"] },
-  "mysql-async": { title: "mysql-async", summary: "mysql-async's API over VI:MP's built-in database, for older resources.", tags: ["database", "framework"] },
+const VIMP_HOME = "https://github.com/bcortezf/VI-MP";
+
+export const OFFICIAL = [
+  {
+    name: "vimp-speedometer", from: "vimp", path: "testdata/example/resources/vimp-speedometer",
+    meta: { title: "Speedometer", summary: "A sports car speedometer: speed, revs, gear and the car's health, bottom right.", tags: ["hud", "vehicles"],
+      authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
+  },
+  {
+    name: "oxmysql", from: "vimp", path: "testdata/example/resources/oxmysql",
+    meta: { title: "oxmysql", summary: "oxmysql's API over VI:MP's built-in database: ESX and QBCore resources save without a MySQL server.",
+      tags: ["database", "framework"], authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
+  },
+  {
+    name: "mysql-async", from: "vimp", path: "testdata/example/resources/mysql-async",
+    meta: { title: "mysql-async", summary: "mysql-async's API over VI:MP's built-in database, for older resources.", tags: ["database", "framework"],
+      authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
+  },
+  {
+    name: "vimp-trainer", from: "trainer", path: "resources/vimp-trainer", exclude: ["tools/"],
+    meta: { title: "VI:MP Trainer", summary: "An F1 menu: vehicles, teleports, health, weapons, and the server's time and weather. Admin actions need ACEs.",
+      tags: ["trainer", "nui", "admin", "vehicles", "teleport"], authors: ["bcortezf"], license: "GPL-3.0-or-later", minVimp: "0.2.7",
+      homepage: "https://github.com/bcortezf/vimp-resources/tree/main/resources/vimp-trainer" },
+  },
+];
+
+const beside = (folder) => {
+  const u = new URL(`../../${folder}/`, import.meta.url);
+  return existsSync(u) ? decodeURIComponent(u.pathname).replace(/^\/([A-Za-z]:)/, "$1") : "";
 };
 
-/** The VI-MP checkout: VIMP_REPO, else one beside this repo (../VI-MP), else "". */
-export function findRepo() {
-  if (process.env.VIMP_REPO) return process.env.VIMP_REPO;
-  const beside = new URL("../../VI-MP/", import.meta.url);
-  return existsSync(beside) ? decodeURIComponent(beside.pathname).replace(/^\/([A-Za-z]:)/, "$1") : "";
+/** Where each source is checked out ("" when it is not). */
+export function findSources() {
+  return {
+    vimp: process.env.VIMP_REPO || beside("VI-MP"),
+    trainer: process.env.VIMP_TRAINER_REPO || beside("bcortezf-vimp-resources"),
+  };
 }
 
-/** [{ name, version, zip }] for each official resource the checkout has. */
-export function officialPackages(repo) {
+/** VI-MP's checkout alone (older callers). */
+export function findRepo() {
+  return findSources().vimp;
+}
+
+/** [{ name, version, zip }] for each official resource whose checkout is there. `sources`: findSources(), or a
+ * VI-MP checkout's folder (only its resources). */
+export function officialPackages(sources = findSources()) {
+  const src = typeof sources === "string" ? { vimp: sources } : sources;
   const out = [];
-  for (const [name, m] of Object.entries(OFFICIAL)) {
-    const dir = join(repo, "testdata", "example", "resources", name);
-    if (!existsSync(dir)) continue;
-    const version = (readFileSync(join(dir, "fxmanifest.lua"), "utf8").match(/^version\s+'([^']+)'/m) || [])[1] || "1.0.0";
-    const own = existsSync(join(dir, "vimp-resource.json"));
-    const meta = own ? undefined : { name, version, kind: "server", authors: ["VI:MP"], license: "GPL-3.0-only", homepage: "https://github.com/bcortezf/VI-MP", ...m };
-    out.push({ name, version: own ? JSON.parse(readFileSync(join(dir, "vimp-resource.json"), "utf8")).version : version, zip: packFolder(dir, meta) });
+  for (const o of OFFICIAL) {
+    const root = src[o.from];
+    const dir = root ? join(root, o.path) : "";
+    if (!dir || !existsSync(join(dir, "fxmanifest.lua"))) continue;
+    const ownFile = join(dir, "vimp-resource.json");
+    const own = existsSync(ownFile);
+    const version = own
+      ? JSON.parse(readFileSync(ownFile, "utf8")).version
+      : (readFileSync(join(dir, "fxmanifest.lua"), "utf8").match(/^version\s+'([^']+)'/m) || [])[1] || "1.0.0";
+    const meta = own ? undefined : { name: o.name, version, kind: "server", ...o.meta };
+    out.push({ name: o.name, version, zip: packFolder(dir, meta, o.exclude || []) });
   }
   return out;
 }
