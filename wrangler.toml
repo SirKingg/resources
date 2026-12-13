@@ -1,0 +1,30 @@
+# resources.vimp.app. A push to main publishes it (.github/workflows/deploy.yml); docs/DEPLOY.md has the one-time setup.
+name = "vimp-resources"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+routes = [{ pattern = "resources.vimp.app", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/auth/*", "/dl/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vimp-resources"
+database_id = "3ed83441-a0fb-47fc-b827-1941e868be8d"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "vimp-resources"
+
+[vars]
+DISCORD_CLIENT_ID = "1581710184504361142"
+# Who reviews: user ids as the site keeps them, comma separated (discord:<your Discord user id>).
+ADMINS = "discord:185800740088971265"
+
+# Secrets, never in this file:
+#   npx wrangler secret put DISCORD_CLIENT_SECRET
+#   npx wrangler secret put PUBLISH_TOKEN
