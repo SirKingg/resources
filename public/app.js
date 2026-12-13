@@ -1,5 +1,6 @@
 // resources.vimp.app's pages, from the API (docs/API.md). Every text from the API goes in with textContent:
-// nothing a publisher wrote is ever read as HTML.
+// nothing a publisher wrote is ever read as HTML. READMEs are Markdown, turned into DOM nodes by md.js the same way.
+import { renderMarkdown } from "./md.js";
 
 const view = document.getElementById("view");
 let me = { user: null, admin: false };
@@ -30,6 +31,9 @@ const KIND = { server: "Server", page: "Personal page", theme: "Personal theme" 
 const kindTag = (k) => h("span", { class: `tag ${k === "server" ? "server" : "personal"}` }, KIND[k] || k);
 const show = (...els) => { view.replaceChildren(...els); window.scrollTo(0, 0); };
 const error = (e) => h("div", { class: "note err" }, e.message || String(e));
+const stripe = () => h("div", { class: "stripe" }, h("i"), h("i"), h("i"));
+const head = (title) => h("div", { class: "head" }, h("h2", {}, title), stripe());
+const logo = () => h("span", { class: "vimp" }, h("span", { class: "vi sun" }, "VI"), h("span", { class: "dp" }, h("i"), h("i")), h("span", {}, "MP"));
 
 // ---- who is signed in -------------------------------------------------------------------------------------
 async function loadMe() {
@@ -58,10 +62,16 @@ async function browse() {
   let timer;
   search.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { browseState.q = search.value; fill(); }, 250); });
   show(
-    h("h1", {}, "Resources"),
-    h("p", { class: "lead" }, "Server resources everyone on a server sees, and personal ones only you see: a HUD, a map, a theme. Install them in one click from the VI:MP launcher's Resources tab."),
-    h("div", { class: "bar" }, search, ...chips),
-    grid,
+    h("header", { class: "hero" },
+      h("div", { class: "disc" }),
+      logo(),
+      h("span", { class: "sig" }, "resources"),
+      h("p", { class: "lead" }, "Server resources everyone on a server sees, and personal ones only you see: a HUD, a map, a theme. Install them in one click from the VI:MP launcher's Resources tab."),
+      h("div", { class: "btns" },
+        h("a", { class: "btn", href: "#all" , onclick: (e) => { e.preventDefault(); document.getElementById("all").scrollIntoView(); } }, "Browse"),
+        h("a", { class: "btn ghost", href: "#/upload" }, "Publish yours"),
+        h("a", { class: "btn ghost", href: "https://vimp.app" }, "Get VI:MP"))),
+    h("section", { id: "all" }, head("Resources"), h("div", { class: "bar" }, search, ...chips), grid),
   );
   async function fill() {
     const q = new URLSearchParams();
@@ -76,11 +86,11 @@ async function browse() {
   fill();
 }
 function card(r) {
-  return h("a", { class: "card", href: `#/r/${r.name}` },
+  return h("a", { class: `card ${r.official ? "official" : r.kind === "server" ? "server" : "personal"}`, href: `#/r/${r.name}` },
     h("div", { class: "meta" }, kindTag(r.kind), r.official && h("span", { class: "tag official" }, "Official")),
     h("h3", {}, r.title),
     h("p", {}, r.summary),
-    h("div", { class: "meta" }, h("span", {}, `v${r.latest}`), h("span", {}, `${r.downloads} downloads`), h("span", {}, `by ${r.authors.join(", ")}`)),
+    h("div", { class: "meta" }, h("span", {}, h("b", {}, `v${r.latest}`)), h("span", {}, `${r.downloads} downloads`), h("span", {}, `by ${r.authors.join(", ")}`)),
   );
 }
 
@@ -90,15 +100,15 @@ async function resource(name) {
   try { d = await api(`/api/resources/${encodeURIComponent(name)}`); } catch (e) { return show(error(e)); }
   const r = d.resource;
   const latest = d.versions.find((v) => v.version === r.latest) || d.versions[0];
-  const side = h("aside", {},
-    h("div", { class: "panel" },
+  const side = h("aside", { class: "side" },
+    h("div", { class: "panel accent" },
       h("h3", {}, "Install"),
       r.kind === "server"
         ? h("p", { class: "muted" }, "In the VI:MP launcher: Resources, then Install. It goes into your server's resources folder and its server.cfg.")
         : h("p", { class: "muted" }, "In the VI:MP launcher: Resources, then Install. Only you see it, on any server that allows personal pages."),
       latest && latest.status === "approved" && h("a", { class: "btn ghost", href: latest.url }, `Download v${latest.version} (${size(latest.size)})`),
     ),
-    h("div", { class: "panel", style: "margin-top:16px" },
+    h("div", { class: "panel" },
       h("h3", {}, "About"),
       h("dl", { class: "kv" },
         h("dt", {}, "Name"), h("dd", { class: "mono" }, r.name),
@@ -113,23 +123,34 @@ async function resource(name) {
     me.user && !d.mine && h("button", { class: "ghost", style: "margin-top:16px", onclick: () => reportIt(r.name, latest && latest.version) }, "Report"),
   );
   const convars = latest && latest.convars.length > 0 && h("div", {},
-    h("h2", {}, "Settings (server.cfg)"),
-    h("table", {}, h("tr", {}, h("th", {}, "Convar"), h("th", {}, "Default"), h("th", {}, "What it does")),
-      ...latest.convars.map((c) => h("tr", {}, h("td", { class: "mono" }, c.name), h("td", { class: "mono" }, c.default ?? ""), h("td", {}, c.description ?? "")))));
-  const versions = h("table", {},
+    head("Settings (server.cfg)"),
+    h("div", { class: "tablewrap" }, h("table", {}, h("tr", {}, h("th", {}, "Convar"), h("th", {}, "Default"), h("th", {}, "What it does")),
+      ...latest.convars.map((c) => h("tr", {}, h("td", { class: "mono" }, c.name), h("td", { class: "mono" }, c.default ?? ""), h("td", {}, c.description ?? ""))))));
+  const versions = h("div", { class: "tablewrap" }, h("table", {},
     h("tr", {}, h("th", {}, "Version"), h("th", {}, "Published"), h("th", {}, "Size"), h("th", {}, "SHA-256"), d.mine && h("th", {}, "Status")),
     ...d.versions.map((v) => h("tr", {},
       h("td", {}, v.status === "approved" || d.mine ? h("a", { href: v.url }, v.version) : v.version),
       h("td", {}, when(v.createdAt)), h("td", {}, size(v.size)), h("td", { class: "mono" }, v.sha256),
-      d.mine && h("td", {}, h("span", { class: `tag ${v.status}` }, v.status), v.reason ? h("div", { class: "muted" }, v.reason) : ""))));
+      d.mine && h("td", {}, h("span", { class: `tag ${v.status}` }, v.status), v.reason ? h("div", { class: "muted" }, v.reason) : "")))));
   show(
     h("div", { class: "meta" }, kindTag(r.kind), r.official && h("span", { class: "tag official" }, "Official"), r.hidden && h("span", { class: "tag rejected" }, "Hidden")),
     h("h1", {}, r.title),
     h("p", { class: "lead" }, r.summary),
     h("div", { class: "detail" },
-      h("div", {}, r.readme ? h("div", { class: "readme" }, r.readme) : h("p", { class: "muted" }, "No README."), convars, h("h2", {}, "Versions"), versions),
+      h("div", { style: "min-width:0" },
+        r.readme ? h("article", { class: "md", onclick: readmeAnchor }, renderMarkdown(r.readme, { dropTitle: [r.name, r.title], shift: 1, idPrefix: "readme-" }))
+          : h("p", { class: "muted" }, "No README."),
+        convars, head("Versions"), versions),
       side),
   );
+}
+// A README's own #links scroll to its headings: the page's routes use the hash too.
+function readmeAnchor(e) {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) return;
+  e.preventDefault();
+  const el = document.getElementById(`readme-${a.getAttribute("href").slice(1)}`);
+  if (el) el.scrollIntoView({ behavior: "smooth" });
 }
 async function reportIt(name, version) {
   const reason = prompt(`What is wrong with ${name}? (cheats, malware, stolen work, ...)`);
@@ -200,7 +221,7 @@ async function admin() {
   show(
     h("h1", {}, "Review"),
     h("p", { class: "lead" }, "Download each version and read its code before approving: a server resource runs on servers and is sent to every player."),
-    h("h2", {}, `Waiting (${d.pending.length})`),
+    head(`Waiting (${d.pending.length})`),
     ...(d.pending.length ? d.pending.map((v) => h("div", { class: "panel", style: "margin-bottom:14px" },
       h("div", { class: "row" }, h("b", {}, `${v.title} ${v.version}`), kindTag(v.kind), h("span", { class: "muted" }, `by ${v.uploader}, ${when(v.createdAt)}`)),
       h("p", {}, v.meta.summary),
@@ -209,7 +230,7 @@ async function admin() {
         h("a", { class: "btn ghost", href: v.url }, "Download to read"),
         h("button", { class: "ok", onclick: () => review(v, true) }, "Approve"),
         h("button", { class: "bad", onclick: () => review(v, false) }, "Reject")))) : [h("p", { class: "muted" }, "Nothing waits.")]),
-    h("h2", {}, `Reports (${d.reports.length})`),
+    head(`Reports (${d.reports.length})`),
     ...(d.reports.length ? d.reports.map((p) => h("div", { class: "panel", style: "margin-bottom:10px" },
       h("div", { class: "row" }, h("a", { href: `#/r/${p.name}` }, h("b", {}, `${p.name} ${p.version}`)), h("span", { class: "muted" }, `from ${p.user}, ${when(p.createdAt)}`)),
       h("p", {}, p.reason),

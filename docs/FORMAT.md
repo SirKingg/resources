@@ -103,7 +103,7 @@ it.
 | `homepage` | no | an `https://` address |
 | `page` | page kind: yes | the page's HTML file inside the folder, e.g. `html/index.html` |
 
-A `README.md` in the folder, if there is one, is shown on the resource's page as plain text.
+A `README.md` in the folder, if there is one, is shown on the resource's page as Markdown: headings, lists, code blocks, quotes, tables, links and images. HTML in it is shown as text, links go only to `http`, `https` and `mailto` addresses, and images load only over `https`. A first `#` heading that only repeats the resource's name or title is left out, because the page already shows it.
 
 ## What is refused
 
