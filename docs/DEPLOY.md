@@ -18,48 +18,52 @@ npx wrangler d1 execute vimp-resources --remote --file schema.sql
 
 `schema.sql` can run again at any time: it only adds what is missing.
 
-## 2. Discord sign-in
+## 2. The Discord application
 
-1. https://discord.com/developers/applications → **New Application** → "VI:MP Resources".
-2. **OAuth2** → **Redirects**: add `https://resources.vimp.app/auth/discord/callback`.
-3. Copy the **Client ID** into `wrangler.toml` (`DISCORD_CLIENT_ID`).
-4. **Reset Secret**, and put it straight into Cloudflare (never in a file, a commit or a chat):
+1. https://discord.com/developers/applications → **New Application** → "VI:MP Resources" (once).
+2. **OAuth2** → **Redirects**: add `https://resources.vimp.app/auth/discord/callback` and save.
+3. Copy the **Application ID** into `wrangler.toml` (`DISCORD_CLIENT_ID`).
+4. `ADMINS` in `wrangler.toml`: who reviews, as `discord:<Discord user id>`, comma separated (Discord: Settings →
+   Advanced → Developer Mode, then right-click yourself → Copy User ID).
 
-```sh
-npx wrangler secret put DISCORD_CLIENT_SECRET
-```
-
-## 3. Admins and the publish token
-
-- `ADMINS` in `wrangler.toml`: who reviews, as `discord:<Discord user id>`, comma separated (Discord: Settings →
-  Advanced → Developer Mode, then right-click yourself → Copy User ID).
-- The publish token lets VI:MP's CI publish the official resources. Make a long random one and keep it in Cloudflare
-  and in the VI-MP repo's Actions secrets (`RESOURCES_PUBLISH_TOKEN`), nowhere else:
-
-```sh
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-npx wrangler secret put PUBLISH_TOKEN
-```
-
-## 4. Publish
+## 3. Publish
 
 ```sh
 npx wrangler deploy
 ```
 
 `routes` in `wrangler.toml` puts it on `resources.vimp.app` (Cloudflare makes the DNS record and the certificate).
+The site works from here; signing in waits for the secrets below.
+
+## 4. Secrets
+
+Each one is typed or pasted into the terminal when wrangler asks: never in a file, a commit or a chat.
+
+- Discord: **OAuth2** → **Reset Secret**, copy it, then:
+
+  ```sh
+  npx wrangler secret put DISCORD_CLIENT_SECRET
+  ```
+
+- The publish token, which lets VI:MP publish its official resources. Make a long random one, put it in Cloudflare,
+  and keep a copy in a password manager (it is needed again for each official release):
+
+  ```sh
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  npx wrangler secret put PUBLISH_TOKEN
+  ```
 
 ## 5. The official resources
 
-From a VI-MP checkout, each one as its own version:
+With a VI-MP checkout beside this repo (`../VI-MP`), in PowerShell:
 
-```sh
-node tools/pack.mjs ../VI-MP/testdata/example/resources/vimp-speedometer speedo.zip
-curl -fsS -H "Authorization: Bearer $PUBLISH_TOKEN" -H "content-type: application/zip" \
-  --data-binary @speedo.zip https://resources.vimp.app/api/versions
+```powershell
+$env:PUBLISH_TOKEN = "<the publish token>"
+node tools/publish-official.mjs
 ```
 
-A resource needs a `vimp-resource.json` in its folder first (`docs/FORMAT.md`).
+It publishes the speedometer, oxmysql and mysql-async (`tools/official.mjs`) as official, approved versions, and skips
+a version the hub already has: run it again after a VI:MP release that changes one of them.
 
 ## On this PC
 

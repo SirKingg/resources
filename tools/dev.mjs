@@ -6,38 +6,24 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import worker from "../src/worker.js";
 import { fakeEnv } from "../test/fake-env.js";
-import { packFolder } from "./pack.mjs";
+import { findRepo, officialPackages } from "./official.mjs";
 
 const port = Number(process.argv[2]) || 8787;
-const env = fakeEnv({ PUBLISH_TOKEN: randomBytes(16).toString("hex"), ADMINS: "dev:admin" });
+const env = fakeEnv({ PUBLISH_TOKEN: process.env.PUBLISH_TOKEN || randomBytes(16).toString("hex"), ADMINS: "dev:admin" });
 const pub = new URL("../public/", import.meta.url);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
 
-// What the official example resources say of themselves, until each has its own vimp-resource.json.
-const OFFICIAL = {
-  "vimp-speedometer": { title: "Speedometer", summary: "A sports car speedometer: speed, revs, gear and the car's health, bottom right.", tags: ["hud", "vehicles"] },
-  oxmysql: { title: "oxmysql", summary: "oxmysql's API over VI:MP's built-in database: ESX and QBCore resources save without a MySQL server.", tags: ["database", "framework"] },
-  "mysql-async": { title: "mysql-async", summary: "mysql-async's API over VI:MP's built-in database, for older resources.", tags: ["database", "framework"] },
-};
-
 async function seed() {
-  // VIMP_REPO, or a VI-MP checkout beside this one.
-  const beside = new URL("../../VI-MP/", import.meta.url);
-  const repo = process.env.VIMP_REPO || (existsSync(beside) ? beside.pathname.replace(/^\/([A-Za-z]:)/, "$1") : "");
+  const repo = findRepo();
   if (!repo) return;
-  for (const [name, m] of Object.entries(OFFICIAL)) {
-    const dir = join(repo, "testdata", "example", "resources", name);
-    if (!existsSync(dir)) continue;
-    const own = join(dir, "vimp-resource.json");
-    const version = (readFileSync(join(dir, "fxmanifest.lua"), "utf8").match(/^version\s+'([^']+)'/m) || [])[1] || "1.0.0";
-    const meta = existsSync(own) ? undefined : { name, version, kind: "server", authors: ["VI:MP"], license: "GPL-3.0-only", homepage: "https://github.com/VI-MP/VI-MP", ...m };
+  for (const p of officialPackages(repo)) {
     const res = await worker.fetch(new Request("http://localhost/api/versions", {
-      method: "POST", body: packFolder(dir, meta), headers: { authorization: `Bearer ${env.PUBLISH_TOKEN}` },
+      method: "POST", body: p.zip, headers: { authorization: `Bearer ${env.PUBLISH_TOKEN}` },
     }), env);
-    console.log(`seed ${name}: ${res.status} ${JSON.stringify(await res.json())}`);
+    console.log(`seed ${p.name}: ${res.status} ${JSON.stringify(await res.json())}`);
   }
 }
 
