@@ -14,38 +14,24 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="top">
-    <!-- vimp.app's own header (its nav), with "resources" by the logo: the same links, look and language selector. -->
-    <div class="wrap">
-      <nav class="site">
-        <a class="brand" href="#/" aria-label="VI:MP Resources">
-          <span class="vimp"><span class="vi sun">VI</span><span class="dp"><i></i><i></i></span><span>MP</span></span>
-          <span class="sig">resources</span>
-        </a>
-        <div class="l caps">
-          <a href="https://vimp.app/#instalar" data-i18n="nav.install">Install</a>
-          <a href="https://vimp.app/#servidores" data-i18n="nav.servers">Servers</a>
-          <a href="https://vimp.app/#host" data-i18n="nav.host">Host</a>
-          <a href="https://vimp.app/docs" data-i18n="nav.docs">Docs</a>
-          <a href="https://vimp.app/natives" data-i18n="nav.natives">Natives</a>
-          <a href="#/" class="on" aria-current="page" data-i18n="nav.resources">Resources</a>
-          <a href="https://vimp.app/#comunidad" data-i18n="nav.community">Community</a>
-          <a href="https://github.com/VI-MP/VI-MP">GitHub</a>
-          <select id="lang" aria-label="Language" data-i18n-aria-label="nav.language" hidden></select>
-        </div>
-      </nav>
-      <!-- The hub's own pages and who is signed in. -->
-      <div class="hub">
-        <nav id="nav">
+  <header class="top wrap">
+    <!-- vimp.app's nav (logo left, caps links right, the language last), with the hub's own pages in it. -->
+    <nav class="site">
+      <a class="brand" href="#/" aria-label="VI:MP Resources">
+        <span class="vimp"><span class="vi sun">VI</span><span class="dp"><i></i><i></i></span><span>MP</span></span>
+        <span class="sig">resources</span>
+      </a>
+      <div class="l caps">
+        <span id="nav">
           <a href="#/" data-route="" data-i18n="nav.browse">Browse</a>
           <a href="#/upload" data-route="upload" data-i18n="nav.publish">Publish</a>
           <a href="#/mine" data-route="mine" id="nav-mine" hidden data-i18n="nav.mine">My resources</a>
           <a href="#/admin" data-route="admin" id="nav-admin" hidden data-i18n="nav.admin">Admin</a>
-        </nav>
-        <div class="who" id="who"></div>
+        </span>
+        <span class="who" id="who"></span>
+        <select id="lang" aria-label="Language" data-i18n-aria-label="nav.language" hidden></select>
       </div>
-    </div>
-    <div class="stripe"><i></i><i></i><i></i></div>
+    </nav>
   </header>
   <main class="wrap" id="view" aria-live="polite"></main>
   <footer class="foot wrap">

@@ -50,10 +50,10 @@ async function loadMe() {
     who.replaceChildren(
       me.user.avatar ? h("img", { src: me.user.avatar, alt: "" }) : "",
       h("span", { class: "name" }, me.user.name),
-      h("button", { class: "ghost", onclick: async () => { await post("/auth/logout", {}); location.hash = "#/"; location.reload(); } }, t("who.sign_out")),
+      h("button", { class: "out", type: "button", onclick: async () => { await post("/auth/logout", {}); location.hash = "#/"; location.reload(); } }, t("who.sign_out")),
     );
   } else {
-    who.replaceChildren(signIn());
+    who.replaceChildren(h("a", { class: "signin", href: "/auth/discord" }, t("who.sign_in")));
   }
 }
 
