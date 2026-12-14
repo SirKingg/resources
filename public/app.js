@@ -373,7 +373,7 @@ async function admin() {
 // ---- routing ----------------------------------------------------------------------------------------------
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
-  for (const a of document.querySelectorAll("nav a")) a.classList.toggle("on", a.dataset.route === (parts[0] === "r" ? "" : parts[0]));
+  for (const a of document.querySelectorAll("#nav a")) a.classList.toggle("on", a.dataset.route === (parts[0] === "r" ? "" : parts[0]));
   if (parts[0] === "r" && parts[1]) return resource(decodeURIComponent(parts[1]));
   if (parts[0] === "edit" && parts[1]) return edit(decodeURIComponent(parts[1]));
   if (parts[0] === "upload") return upload();

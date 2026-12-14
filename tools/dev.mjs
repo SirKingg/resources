@@ -54,7 +54,8 @@ createServer(async (req, res) => {
   }
   let file = new URL(`.${url.pathname === "/" ? "/index.html" : url.pathname}`, pub);
   if (!file.pathname.startsWith(pub.pathname) || !existsSync(file)) file = new URL("./index.html", pub);
-  res.writeHead(200, { "content-type": TYPES[extname(file.pathname)] || "application/octet-stream" }).end(readFileSync(file));
+  // no-store: an edited file shows at the next reload, never a stale copy from the browser's cache.
+  res.writeHead(200, { "content-type": TYPES[extname(file.pathname)] || "application/octet-stream", "cache-control": "no-store" }).end(readFileSync(file));
 }).listen(port, async () => {
   await seed();
   console.log(`resources.vimp.app (dev) on http://localhost:${port}  |  sign in: /auth/dev?as=you  or  /auth/dev?as=mod&admin=1`);
