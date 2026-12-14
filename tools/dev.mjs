@@ -14,7 +14,7 @@ import { officialPackages } from "./official.mjs";
 const port = Number(process.argv[2]) || 8787;
 const env = fakeEnv({ PUBLISH_TOKEN: process.env.PUBLISH_TOKEN || randomBytes(16).toString("hex"), ADMINS: "dev:admin" });
 const pub = new URL("../public/", import.meta.url);
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json; charset=utf-8" };
 
 async function seed() {
   for (const p of officialPackages()) {

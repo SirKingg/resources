@@ -14,7 +14,8 @@ html, body { margin: 0; background: var(--night-0); color: var(--sand); font: 17
 body { overflow-x: hidden; }
 a { color: var(--aqua); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; position: relative; }
+/* The same width as vimp.app (its .wrap), so both sites line up. */
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 28px; position: relative; }
 .caps { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; }
 
 /* ---- the logo and the stripe, as on vimp.app ---- */
@@ -49,19 +50,24 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--flamingo); 
 
 /* ---- top bar ---- */
 .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--night-0) 88%, transparent); backdrop-filter: blur(10px); }
-.top .wrap { display: flex; align-items: center; gap: 26px; padding-top: 18px; padding-bottom: 18px; }
+/* Tight enough that the longest language (fr, de) with an admin signed in stays on one line at 1040px. */
+.top .wrap { display: flex; align-items: center; gap: 18px; padding-top: 18px; padding-bottom: 18px; }
 .top > .stripe { height: 2px; opacity: .8; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--sand); }
 .brand:hover { text-decoration: none; }
 .brand .vimp { font-size: 30px; }
 .brand .sig { font: 26px var(--script); color: var(--flamingo); transform: rotate(-5deg) translateY(4px); text-shadow: 0 0 16px rgba(255, 79, 139, .45); }
-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
-nav a { color: var(--mist); font: 700 15px var(--display); text-transform: uppercase; letter-spacing: .12em; padding: 6px 12px; }
+nav { display: flex; gap: 2px; flex: 1; flex-wrap: wrap; }
+nav a { color: var(--mist); font: 700 15px var(--display); text-transform: uppercase; letter-spacing: .1em; padding: 6px 9px; }
 nav a:hover { color: var(--sand); text-decoration: none; }
 nav a.on { color: var(--sand); box-shadow: inset 0 -3px 0 var(--flamingo); }
-.who { display: flex; align-items: center; gap: 10px; }
+.who { display: flex; align-items: center; gap: 8px; }
 .who img { width: 32px; height: 32px; border-radius: 50%; }
 .who .name { font: 700 17px var(--display); letter-spacing: .04em; }
+/* The language, as on vimp.app (its #lang). */
+#lang { background: var(--night-1); color: var(--mist); border: 1px solid var(--line); font: 700 13px var(--display); letter-spacing: .08em;
+  padding: 4px 8px; cursor: pointer; }
+#lang:hover { color: var(--sand); }
 
 /* ---- page ---- */
 main { min-height: 70vh; }
