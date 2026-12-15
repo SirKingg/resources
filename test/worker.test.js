@@ -172,3 +172,45 @@ test("owners and admins edit a page; the edits stay when a new version comes", a
   assert.ok(all.users.find((u) => u.id === "discord:9").admin);
   assert.equal((await call(env, "/api/admin/all", { headers: ana })).status, 403);
 });
+
+test("covers and screenshots: kept with the version, shown on cards and pages, hidden until approved", async () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 4, 5]);
+  const env = fakeEnv({ PUBLISH_TOKEN: TOKEN });
+  const pics = { cover: "media/cover.png", screenshots: ["media/a.jpg"] };
+  const files = [["phone/media/cover.png", PNG], ["phone/media/a.jpg", JPG]];
+  const ana = await player(env, "discord:1", "Ana");
+  assert.equal((await upload(env, pkg("phone", "1.0.0", pics, files), ana)).status, 201);
+  // Pending: nobody but its owner (and the admins) sees its pictures.
+  assert.equal((await call(env, "/media/phone/1.0.0/cover.png")).status, 404);
+  const own = await call(env, "/media/phone/1.0.0/cover.png", { headers: { cookie: ana.cookie } });
+  assert.equal(own.status, 200);
+  assert.equal(own.headers.get("cache-control"), "no-store");
+  const mine = await body(await call(env, "/api/resources/phone", { headers: { cookie: ana.cookie } }));
+  assert.equal(mine.versions[0].cover, "/media/phone/1.0.0/cover.png");
+  assert.deepEqual(mine.versions[0].screenshots, ["/media/phone/1.0.0/shot-1.jpg"]);
+
+  // Approved (here by a new version through the token): the card, the page and the launcher get them.
+  assert.equal((await upload(env, pkg("phone", "1.1.0", pics, files), { authorization: `Bearer ${TOKEN}` })).status, 201);
+  const { resources } = await body(await call(env, "/api/resources"));
+  assert.equal(resources[0].cover, "/media/phone/1.1.0/cover.png");
+  const page = await body(await call(env, "/api/resources/phone"));
+  assert.equal(page.resource.cover, "/media/phone/1.1.0/cover.png");
+  assert.deepEqual(page.resource.screenshots, ["/media/phone/1.1.0/shot-1.jpg"]);
+  assert.equal((await body(await call(env, "/api/catalog"))).resources[0].cover, "/media/phone/1.1.0/cover.png");
+  const pic = await call(env, "/media/phone/1.1.0/shot-1.jpg");
+  assert.equal(pic.status, 200);
+  assert.equal(pic.headers.get("content-type"), "image/jpeg");
+  assert.match(pic.headers.get("cache-control"), /immutable/);
+  assert.match(pic.headers.get("content-security-policy"), /sandbox/);
+  assert.deepEqual(new Uint8Array(await pic.arrayBuffer()), JPG);
+  // Nothing else is served from /media/.
+  assert.equal((await call(env, "/media/phone/1.1.0/shot-1.png")).status, 404);
+  assert.equal((await call(env, "/media/phone/1.1.0/1.0.0.zip")).status, 404);
+  assert.equal((await call(env, "/media/phone/1.1.0/../1.1.0.zip")).status, 404);
+
+  // Without pictures, no cover: the card draws its initials.
+  assert.equal((await upload(env, pkg("plain", "1.0.0"), { authorization: `Bearer ${TOKEN}` })).status, 201);
+  const plain = (await body(await call(env, "/api/resources"))).resources.find((r) => r.name === "plain");
+  assert.equal(plain.cover, undefined);
+});

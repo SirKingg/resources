@@ -7,7 +7,7 @@ import { deflateRawSync } from "node:zlib";
 import { zip } from "./zipwrite.mjs";
 
 /** `exclude`: paths inside the folder left out (a folder ends with "/"), e.g. ["tools/"] for development files. */
-export function packFolder(dir, meta, exclude = []) {
+export function packFolder(dir, meta, exclude = [], extra = []) {
   const name = basename(dir);
   const files = [];
   const walk = (d) => {
@@ -25,6 +25,7 @@ export function packFolder(dir, meta, exclude = []) {
       return !exclude.some((x) => (x.endsWith("/") ? rel.startsWith(x) : rel === x));
     })
     .map((p) => [`${name}/${relative(dir, p).split(sep).join("/")}`, new Uint8Array(readFileSync(p))]);
+  for (const [rel, bytes] of extra) out.push([`${name}/${rel}`, bytes]);
   if (meta) out.unshift([`${name}/vimp-resource.json`, JSON.stringify(meta, null, 2)]);
   return zip(out, { deflateRaw: (b) => deflateRawSync(b, { level: 9 }) });
 }

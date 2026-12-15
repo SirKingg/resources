@@ -102,6 +102,15 @@ it.
 | `tags` | no | up to 8, lowercase words |
 | `homepage` | no | an `https://` address |
 | `page` | page kind: yes | the page's HTML file inside the folder, e.g. `html/index.html` |
+| `cover` | no | the main picture, a file inside the folder, e.g. `media/cover.webp`: shown on the resource's card and page, and in the launcher |
+| `screenshots` | no | up to 8 more pictures, files inside the folder, in the order they are shown |
+
+### Pictures
+
+`cover` and `screenshots` are PNG, JPEG or WebP files inside the resource's folder (`media/` is the usual place). Each
+must really be the picture its extension says (the site reads its first bytes), a cover at most 1 MB and a screenshot
+at most 2 MB. Make them 16:9: 1280×720 for the cover and 1600×900 or 1920×1080 for screenshots work well. They are
+kept with the version and shown once that version is approved, like the rest of it; a new picture needs a new version.
 
 A `README.md` in the folder, if there is one, is shown on the resource's page as Markdown: headings, lists, code blocks, quotes, tables, links and images. HTML in it is shown as text, links go only to `http`, `https` and `mailto` addresses, and images load only over `https`. A first `#` heading that only repeats the resource's name or title is left out, because the page already shows it.
 

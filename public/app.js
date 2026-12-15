@@ -90,8 +90,13 @@ async function browse() {
   }
   fill();
 }
+// A card's picture: the resource's cover, or, without one, its initials on the kind's colour.
+const cover = (r) => h("div", { class: "cover" },
+  r.cover ? h("img", { src: r.cover, alt: "", loading: "lazy", decoding: "async" })
+    : h("span", { class: "initials", "aria-hidden": "true" }, (r.title || r.name).replace(/^VI:?MP\s+/i, "").split(/[\s-]+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase()));
 function card(r) {
   return h("a", { class: `card ${r.official ? "official" : r.kind === "server" ? "server" : "personal"}`, href: `#/r/${r.name}` },
+    cover(r),
     h("div", { class: "meta" }, kindTag(r.kind), r.official && h("span", { class: "tag official" }, t("tag.official"))),
     h("h3", {}, r.title),
     h("p", {}, r.summary),
@@ -146,6 +151,8 @@ async function resource(name) {
       h("td", {}, v.status === "approved" || d.mine ? h("a", { href: v.url }, v.version) : v.version),
       h("td", {}, when(v.createdAt)), h("td", {}, size(v.size)), h("td", { class: "mono" }, v.sha256),
       d.mine && h("td", {}, statusTag(v.status), v.reason ? h("div", { class: "muted" }, v.reason) : "",
+        v.status !== "approved" && (v.cover || (v.screenshots || []).length > 0) && h("div", { class: "row", style: "margin-top:8px" },
+          h("button", { class: "ghost small", onclick: () => zoom([v.cover, ...(v.screenshots || [])].filter(Boolean), 0, `${r.title} ${v.version}`) }, t("res.pictures"))),
         d.admin && h("div", { class: "row", style: "margin-top:8px" },
           v.status !== "approved" && h("button", { class: "ok small", onclick: () => reviewVersion(r.name, v.version, true).then(() => resource(r.name)) }, t("res.approve")),
           v.status !== "rejected" && h("button", { class: "bad small", onclick: () => reviewVersion(r.name, v.version, false).then(() => resource(r.name)) }, t("res.reject"))))))));
@@ -153,6 +160,7 @@ async function resource(name) {
     h("div", { class: "meta" }, kindTag(r.kind), r.official && h("span", { class: "tag official" }, t("tag.official")), r.hidden && h("span", { class: "tag rejected" }, t("tag.hidden"))),
     h("h1", {}, r.title),
     h("p", { class: "lead" }, r.summary),
+    gallery(r.title, [r.cover, ...(r.screenshots || [])].filter(Boolean)),
     h("div", { class: "detail" },
       h("div", { style: "min-width:0" },
         r.readme ? h("article", { class: "md", onclick: readmeAnchor }, renderMarkdown(r.readme, { dropTitle: [r.name, r.title], shift: 1, idPrefix: "readme-" }))
@@ -160,6 +168,35 @@ async function resource(name) {
         convars, head(t("res.versions")), versions),
       side),
   );
+}
+// The cover and the screenshots: one big picture, the others beside it; a click shows one at full size.
+function gallery(title, pics) {
+  if (!pics.length) return null;
+  const big = h("img", { src: pics[0], alt: t("res.picture", { title, n: 1 }) });
+  const main = h("button", { class: "shot main", type: "button", onclick: () => zoom(pics, pics.indexOf(big.getAttribute("src")), title) }, big);
+  const thumbs = pics.length > 1 && h("div", { class: "thumbs" }, ...pics.map((src, i) =>
+    h("button", { class: `shot${i === 0 ? " on" : ""}`, type: "button", "aria-label": t("res.picture", { title, n: i + 1 }), onclick: (e) => {
+      big.src = src;
+      big.alt = t("res.picture", { title, n: i + 1 });
+      for (const b of e.currentTarget.parentNode.children) b.classList.toggle("on", b === e.currentTarget);
+    } }, h("img", { src, alt: "", loading: "lazy" }))));
+  return h("section", { class: "gallery" }, main, thumbs);
+}
+function zoom(pics, at, title) {
+  let i = Math.max(0, at);
+  const img = h("img", {});
+  const box = h("dialog", { class: "zoom", "aria-label": title });
+  const go = (d) => { i = (i + d + pics.length) % pics.length; img.src = pics[i]; img.alt = t("res.picture", { title, n: i + 1 }); };
+  box.append(img,
+    pics.length > 1 && h("button", { class: "nav prev", type: "button", "aria-label": t("res.prev"), onclick: () => go(-1) }, "\u2039"),
+    pics.length > 1 && h("button", { class: "nav next", type: "button", "aria-label": t("res.next"), onclick: () => go(1) }, "\u203a"),
+    h("button", { class: "close", type: "button", "aria-label": t("res.close"), onclick: () => box.close() }, "\u00d7"));
+  box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
+  box.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1); });
+  box.addEventListener("close", () => box.remove());
+  document.body.append(box);
+  go(0);
+  box.showModal();
 }
 const sourceLabel = (url) => (/^https:\/\/(www\.)?github\.com\//.test(url) ? t("res.source_github") : /^https:\/\/(www\.)?gitlab\.com\//.test(url) ? t("res.source_gitlab") : t("res.website"));
 function toggle(label, on, change) {
