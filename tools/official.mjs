@@ -1,5 +1,5 @@
 // VI:MP's own resources, as packages for the hub. Each comes from a checkout of the repo it lives in:
-//   vimp     a VI-MP checkout (VIMP_REPO, else ../VI-MP): server-data/resources/<name>
+//   vimp     a VI-MP checkout with its server-data submodule (VIMP_REPO, else ../VI-MP): server-data/resources/<name>
 //   trainer  a bcortezf/vimp-resources checkout (VIMP_TRAINER_REPO, else ../bcortezf-vimp-resources): resources/<name>
 //   hub      this repo: official/<name>, VI:MP's personal resources (pages and themes), each with its vimp-resource.json
 // Until each has its own vimp-resource.json, its hub fields are here; the version is fxmanifest.lua's. A version the

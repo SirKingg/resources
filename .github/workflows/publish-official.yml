@@ -26,9 +26,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: bcortezf/VI-MP
+          repository: VI-MP/VI-MP
           ref: develop
           path: src/vimp
+          # The default resources live in VI-MP/server-data, a submodule at server-data/.
+          submodules: true
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
