@@ -2,25 +2,23 @@
 # mysql-async from VI-MP's develop branch, the trainer from bcortezf/vimp-resources, and the personal ones (pages and
 # themes) in this repo's official/. A version the hub already has is skipped, so this only publishes what a raised
 # `version` (in a fxmanifest.lua or a vimp-resource.json) made new.
-# Runs every 6 hours, on demand (Actions > Publish official resources > Run workflow), and when these change.
+# Runs every 6 hours, on demand (Actions > Publish official resources > Run workflow), and after each deploy of main
+# (Deploy), never beside it: a version published to the Worker before the new one is live is kept as that Worker
+# took it, and versions never change.
 name: Publish official resources
 on:
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
-  push:
-    branches: [main]
-    paths:
-      - official/**
-      - tools/official.mjs
-      - tools/pack.mjs
-      - tools/publish-official.mjs
-      - .github/workflows/publish-official.yml
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
 concurrency: publish-official
 permissions:
   contents: read
 jobs:
   publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
