@@ -115,6 +115,40 @@ a.card:hover { text-decoration: none; transform: translateY(-3px); background: v
 .card h3 { margin: 0; font: 700 23px/1.1 var(--display); text-transform: uppercase; letter-spacing: .06em; }
 .card p { margin: 0; color: var(--mist); font-size: 16px; flex: 1; }
 .card .go { font: 700 16px var(--display); letter-spacing: .04em; color: var(--aqua); }
+.card .cover { margin: -22px -24px 4px; aspect-ratio: 16 / 9; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--sunset) 40%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--night-3), var(--night-1)); }
+.card.personal .cover { background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--aqua) 34%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--night-3), var(--night-1)); }
+.card.official .cover { background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--flamingo) 36%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--night-3), var(--night-1)); }
+.card .cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+a.card:hover .cover img { transform: scale(1.04); }
+.card .cover .initials { font: 800 italic 64px/1 var(--display); letter-spacing: .02em; color: color-mix(in srgb, var(--sand) 80%, transparent); }
+
+/* a resource's pictures */
+.gallery { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; margin: 10px 0 30px; }
+.gallery:not(:has(.thumbs)) { grid-template-columns: minmax(0, 1fr); }
+.gallery .shot { padding: 0; border: 0; background: var(--night-2); cursor: zoom-in; display: block; overflow: hidden; clip-path: none; }
+.gallery .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery .main { aspect-ratio: 16 / 9; max-height: 520px; }
+.gallery .main img { object-fit: contain; background: var(--night-1); }
+.gallery .thumbs { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 520px; }
+.gallery .thumbs .shot { aspect-ratio: 16 / 9; flex: none; opacity: .6; cursor: pointer; outline: 2px solid transparent; outline-offset: -2px; }
+.gallery .thumbs .shot.on, .gallery .thumbs .shot:hover { opacity: 1; outline-color: var(--sun); }
+@media (max-width: 760px) {
+  .gallery { grid-template-columns: minmax(0, 1fr); }
+  .gallery .thumbs { flex-direction: row; max-height: none; overflow-x: auto; }
+  .gallery .thumbs .shot { width: 140px; }
+}
+dialog.zoom { padding: 0; border: 0; background: transparent; max-width: 96vw; max-height: 94vh; overflow: visible; }
+dialog.zoom::backdrop { background: rgb(0 0 0 / .86); }
+dialog.zoom img { display: block; max-width: 96vw; max-height: 94vh; object-fit: contain; }
+dialog.zoom button { position: fixed; border: 0; background: rgb(0 0 0 / .5); color: var(--sand); font: 700 34px/1 var(--display);
+  width: 52px; height: 52px; cursor: pointer; clip-path: none; }
+dialog.zoom .close { top: 16px; right: 16px; }
+dialog.zoom .prev { left: 16px; top: 50%; transform: translateY(-50%); }
+dialog.zoom .next { right: 16px; top: 50%; transform: translateY(-50%); }
 .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--mist-2); font-size: 14px; align-items: center; }
 .meta b { color: var(--mist); font-weight: 600; }
 .tag { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .1em; padding: 2px 12px 2px 8px; background: var(--night-3); color: var(--mist);

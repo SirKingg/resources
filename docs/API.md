@@ -27,7 +27,7 @@ Every resource that has an approved version, with its newest one. It is cached f
       "summary": "...", "official": true, "downloads": 12, "tags": ["hud"],
       "version": "1.0.3", "sha256": "410da0...", "size": 117760, "minVimp": "0.2.9",
       "dependencies": [], "convars": [{ "name": "speedo_units", "default": "kmh", "description": "..." }],
-      "url": "/dl/vimp-speedometer/1.0.3.zip"
+      "url": "/dl/vimp-speedometer/1.0.3.zip", "cover": "/media/vimp-speedometer/1.0.3/cover.webp"
     }
   ]
 }
@@ -41,6 +41,14 @@ Every resource that has an approved version, with its newest one. It is cached f
 4. Put the folder in the server's `resources` (kind `server`, then `ensure <name>` in `server.cfg`, its dependencies
    first) or in the player's `personal` folder (kinds `page` and `theme`).
 
+`cover`, when the resource has one, is its main picture (relative to `https://resources.vimp.app`).
+
+### `GET /media/<name>/<version>/<picture>`
+
+A version's pictures: `cover.<ext>` and `shot-1.<ext>` to `shot-8.<ext>`, `ext` being `png`, `jpg` or `webp`. Served
+like the zip: an approved version's pictures to anyone (`cache-control: immutable`), a waiting or rejected one's only
+to its owner and the admins.
+
 ### `GET /dl/<name>/<version>.zip`
 
 The zip. `x-sha256` repeats its SHA-256. Approved versions never change (`cache-control: immutable`). A version still
@@ -51,7 +59,7 @@ waiting, or rejected, is only served to its owner and the admins. Each download 
 | Call | Who | What |
 |---|---|---|
 | `GET /api/resources?q=&kind=&official=1&offset=` | anyone | Up to 100 resources. `kind`: `server`, `page`, `theme` or `personal` (page and theme). |
-| `GET /api/resources/<name>` | anyone | `{ resource, versions, mine }`. Its owner and the admins see every version, with `status` and `reason`. |
+| `GET /api/resources/<name>` | anyone | `{ resource, versions, mine }`. `resource.cover` and `resource.screenshots` are the newest approved version's pictures; each version carries its own. Its owner and the admins see every version, with `status` and `reason`. |
 | `GET /api/me` | anyone | `{ user: { id, name, avatar } \| null, admin }` |
 | `GET /api/mine` | player | Their resources, each with every version. |
 | `POST /api/versions` | player | The body is the zip (`content-type: application/zip`, 25 MB at most). `201 { name, version, status, sha256 }`. 422 with `problems` when refused, 403 when the name is someone else's, 409 when that version exists or the kind changed, 429 past 20 uploads a day. |
