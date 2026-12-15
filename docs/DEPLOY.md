@@ -62,7 +62,7 @@ $env:PUBLISH_TOKEN = "<the publish token>"
 node tools/publish-official.mjs
 ```
 
-It publishes the speedometer, oxmysql and mysql-async, the optional parts chat, playerlist, playernames and playerblips, the trainer when `bcortezf/vimp-resources` is checked out
+It publishes the speedometer, oxmysql and mysql-async, the optional parts chat, playerlist, playernames and playerblips, the pvp commands, the trainer when `bcortezf/vimp-resources` is checked out
 beside this repo as `bcortezf-vimp-resources`, and the personal resources in this repo's `official/` (the compass,
 the performance meter and two themes; `tools/official.mjs`), as official, approved versions. A version the hub
 already has is skipped: to publish a change to one in `official/`, raise `version` in its `vimp-resource.json`.
