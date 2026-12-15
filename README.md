@@ -30,8 +30,8 @@ test/             npm test
 
 ## Putting it online (Cloudflare)
 
-From a PowerShell, on a PC signed in to the Cloudflare account that has `vimp.app`, with a VI-MP checkout beside this
-repo (a folder named `VI-MP`). [docs/DEPLOY.md](docs/DEPLOY.md) explains each step.
+From a PowerShell, on a PC signed in to the Cloudflare account that has `vimp.app`, with a VI-MP/server-data checkout beside this
+repo (a folder named `server-data`). [docs/DEPLOY.md](docs/DEPLOY.md) explains each step.
 
 **1. Get the repo and sign in**
 

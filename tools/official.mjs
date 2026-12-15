@@ -1,5 +1,6 @@
 // VI:MP's own resources, as packages for the hub. Each comes from a checkout of the repo it lives in:
-//   vimp     a VI-MP checkout (VIMP_REPO, else ../VI-MP): testdata/example/resources/<name>
+//   data     a VI-MP/server-data checkout (VIMP_SERVER_DATA, else ../server-data, else the server-data/ submodule of
+//            a VI-MP checkout: VIMP_REPO, else ../VI-MP): resources/<name>
 //   trainer  a bcortezf/vimp-resources checkout (VIMP_TRAINER_REPO, else ../bcortezf-vimp-resources): resources/<name>
 //   hub      this repo: official/<name>, VI:MP's personal resources (pages and themes), each with its vimp-resource.json
 // Until each has its own vimp-resource.json, its hub fields are here; the version is fxmanifest.lua's. A version the
@@ -9,47 +10,47 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packFolder } from "./pack.mjs";
 
-const VIMP_HOME = "https://github.com/bcortezf/VI-MP";
+const VIMP_HOME = "https://github.com/VI-MP/server-data";
 
 export const OFFICIAL = [
   {
-    name: "vimp-speedometer", from: "vimp", path: "testdata/example/resources/vimp-speedometer",
+    name: "vimp-speedometer", from: "data", path: "resources/vimp-speedometer",
     meta: { title: "Speedometer", summary: "A sports car speedometer: speed, revs, gear and the car's health, bottom right.", tags: ["hud", "vehicles"],
       authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   {
-    name: "oxmysql", from: "vimp", path: "testdata/example/resources/oxmysql",
+    name: "oxmysql", from: "data", path: "resources/oxmysql",
     meta: { title: "oxmysql", summary: "oxmysql's API over VI:MP's built-in database: ESX and QBCore resources save without a MySQL server.",
       tags: ["database", "framework"], authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   {
-    name: "mysql-async", from: "vimp", path: "testdata/example/resources/mysql-async",
+    name: "mysql-async", from: "data", path: "resources/mysql-async",
     meta: { title: "mysql-async", summary: "mysql-async's API over VI:MP's built-in database, for older resources.", tags: ["database", "framework"],
       authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   // VI:MP's optional parts (0.3.1-beta.6): each is on for every player while its resource runs, off without it.
   {
-    name: "chat", from: "vimp", path: "testdata/example/resources/chat",
+    name: "chat", from: "data", path: "resources/chat",
     meta: { title: "Chat", summary: "The text chat for every player, with who joins, leaves and dies. Without it nobody has chat.",
       tags: ["chat", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
   {
-    name: "playerlist", from: "vimp", path: "testdata/example/resources/playerlist",
+    name: "playerlist", from: "data", path: "resources/playerlist",
     meta: { title: "Player list", summary: "The list of everyone on the server, for every player. Without it nobody has it.",
       tags: ["hud", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
   {
-    name: "playernames", from: "vimp", path: "testdata/example/resources/playernames",
+    name: "playernames", from: "data", path: "resources/playernames",
     meta: { title: "Player names", summary: "Name tags over the other players, for every player. Without it nobody sees them.",
       tags: ["hud", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
   {
-    name: "playerblips", from: "vimp", path: "testdata/example/resources/playerblips",
+    name: "playerblips", from: "data", path: "resources/playerblips",
     meta: { title: "Player blips", summary: "Every other player on the minimap and the map, for every player.",
       tags: ["map", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
   {
-    name: "pvp", from: "vimp", path: "testdata/example/resources/pvp",
+    name: "pvp", from: "data", path: "resources/pvp",
     meta: { title: "PvP commands", summary: "/passive, /pvp and /team for the players, under the server's vimp_pvp rule. Without it they have no commands.",
       tags: ["pvp", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
@@ -71,24 +72,33 @@ const beside = (folder) => {
   return existsSync(u) ? decodeURIComponent(u.pathname).replace(/^\/([A-Za-z]:)/, "$1") : "";
 };
 
+/** The server-data checkout in `dir`: `dir` itself, or a VI-MP checkout's server-data/ submodule ("" when neither). */
+export function serverData(dir) {
+  if (!dir) return "";
+  const sub = join(dir, "server-data");
+  if (existsSync(join(sub, "resources"))) return sub;
+  return existsSync(join(dir, "resources")) ? dir : "";
+}
+
 /** Where each source is checked out ("" when it is not). */
 export function findSources() {
   return {
-    vimp: process.env.VIMP_REPO || beside("VI-MP"),
+    data: serverData(process.env.VIMP_SERVER_DATA) || serverData(beside("server-data"))
+      || serverData(process.env.VIMP_REPO || beside("VI-MP")),
     trainer: process.env.VIMP_TRAINER_REPO || beside("bcortezf-vimp-resources"),
     hub: fileURLToPath(new URL("../", import.meta.url)),
   };
 }
 
-/** VI-MP's checkout alone (older callers). */
+/** The server-data checkout alone (older callers). */
 export function findRepo() {
-  return findSources().vimp;
+  return findSources().data;
 }
 
 /** [{ name, version, zip }] for each official resource whose checkout is there. `sources`: findSources(), or a
- * VI-MP checkout's folder (only its resources). */
+ * server-data (or VI-MP) checkout's folder (only its resources). */
 export function officialPackages(sources = findSources()) {
-  const src = typeof sources === "string" ? { vimp: sources } : sources;
+  const src = typeof sources === "string" ? { data: serverData(sources) } : sources;
   const out = [];
   for (const o of OFFICIAL) {
     const root = src[o.from];

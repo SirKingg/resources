@@ -1,5 +1,5 @@
-# Publishes VI:MP's own resources to resources.vimp.app (tools/official.mjs): the speedometer, oxmysql and
-# mysql-async from VI-MP's develop branch, the trainer from bcortezf/vimp-resources, and the personal ones (pages and
+# Publishes VI:MP's own resources to resources.vimp.app (tools/official.mjs): the speedometer, oxmysql,
+# mysql-async and the optional parts from VI-MP/server-data's main branch, the trainer from bcortezf/vimp-resources, and the personal ones (pages and
 # themes) in this repo's official/. A version the hub already has is skipped, so this only publishes what a raised
 # `version` (in a fxmanifest.lua or a vimp-resource.json) made new.
 # Runs every 6 hours, on demand (Actions > Publish official resources > Run workflow), and when these change.
@@ -26,9 +26,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: bcortezf/VI-MP
-          ref: develop
-          path: src/vimp
+          repository: VI-MP/server-data
+          ref: main
+          path: src/server-data
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -42,6 +42,6 @@ jobs:
       - name: Publish
         env:
           PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
-          VIMP_REPO: ${{ github.workspace }}/src/vimp
+          VIMP_SERVER_DATA: ${{ github.workspace }}/src/server-data
           VIMP_TRAINER_REPO: ${{ github.workspace }}/src/trainer
         run: node tools/publish-official.mjs https://resources.vimp.app

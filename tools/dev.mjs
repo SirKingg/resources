@@ -1,7 +1,7 @@
 // The site on this PC, without Cloudflare: the Worker over test/fake-env.js (SQLite in memory, files in memory)
 // and public/ as the static files.
 //   node tools/dev.mjs [port]          then http://localhost:8787
-// VIMP_REPO=<a VI:MP checkout> (default: ../VI-MP) publishes its example resources first, as official ones.
+// VIMP_SERVER_DATA=<a VI-MP/server-data checkout> (default: ../server-data) publishes its resources first, as official ones.
 // /auth/dev?as=<name>[&admin=1] signs in without Discord: only here, never in the Worker.
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";

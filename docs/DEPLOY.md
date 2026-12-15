@@ -55,7 +55,8 @@ Each one is typed or pasted into the terminal when wrangler asks: never in a fil
 
 ## 5. The official resources
 
-With a VI-MP checkout beside this repo (`../VI-MP`), in PowerShell:
+With a [VI-MP/server-data](https://github.com/VI-MP/server-data) checkout beside this repo (`../server-data`; or set
+`VIMP_SERVER_DATA`, or a VI-MP checkout `../VI-MP` with its `server-data/` submodule), in PowerShell:
 
 ```powershell
 $env:PUBLISH_TOKEN = "<the publish token>"
@@ -69,7 +70,7 @@ already has is skipped: to publish a change to one in `official/`, raise `versio
 `official/previews/` holds the pictures their READMEs show; it is not part of any package.
 
 **Automatically:** the workflow `Publish official resources` (`.github/workflows/publish-official.yml`) does the same
-from GitHub every 6 hours, on demand and when these tools or `official/` change, from VI-MP's `develop` and the trainer's `main`. It
+from GitHub every 6 hours, on demand and when these tools or `official/` change, from VI-MP/server-data's `main` and the trainer's `main`. It
 needs the publish token as this repo's Actions secret `PUBLISH_TOKEN`:
 
 ```powershell
@@ -82,7 +83,7 @@ A changed resource is published once its `version` in fxmanifest.lua is raised: 
 
 ```sh
 npm test                 # the package checks and the whole API, over SQLite
-node tools/dev.mjs       # the site on http://localhost:8787, with the official resources of ../VI-MP
+node tools/dev.mjs       # the site on http://localhost:8787, with the official resources of ../server-data
 ```
 
 `tools/dev.mjs` signs in without Discord at `/auth/dev?as=<name>` (add `&admin=1` for an admin). That route exists
