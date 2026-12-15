@@ -1,7 +1,7 @@
 {
   "name": "vimp-theme-colorblind",
   "title": "Colorblind Friendly",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "kind": "theme",
   "summary": "VI:MP's interface in the Okabe-Ito colours: good, careful and bad stay apart with red-green colour blindness.",
   "authors": ["VI:MP"],
