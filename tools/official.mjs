@@ -27,6 +27,27 @@ export const OFFICIAL = [
     meta: { title: "mysql-async", summary: "mysql-async's API over VI:MP's built-in database, for older resources.", tags: ["database", "framework"],
       authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
+  // VI:MP's optional parts (0.3.1-beta.6): each is on for every player while its resource runs, off without it.
+  {
+    name: "chat", from: "vimp", path: "testdata/example/resources/chat",
+    meta: { title: "Chat", summary: "The text chat for every player, with who joins, leaves and dies. Without it nobody has chat.",
+      tags: ["chat", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
+  },
+  {
+    name: "playerlist", from: "vimp", path: "testdata/example/resources/playerlist",
+    meta: { title: "Player list", summary: "The list of everyone on the server, for every player. Without it nobody has it.",
+      tags: ["hud", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
+  },
+  {
+    name: "playernames", from: "vimp", path: "testdata/example/resources/playernames",
+    meta: { title: "Player names", summary: "Name tags over the other players, for every player. Without it nobody sees them.",
+      tags: ["hud", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
+  },
+  {
+    name: "playerblips", from: "vimp", path: "testdata/example/resources/playerblips",
+    meta: { title: "Player blips", summary: "Every other player on the minimap and the map, for every player.",
+      tags: ["map", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
+  },
   {
     name: "vimp-trainer", from: "trainer", path: "resources/vimp-trainer", exclude: ["tools/"],
     meta: { title: "VI:MP Trainer", summary: "An F1 menu: vehicles, teleports, health, weapons, and the server's time and weather. Admin actions need ACEs.",
