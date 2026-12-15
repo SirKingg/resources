@@ -1,7 +1,7 @@
 {
   "name": "vimp-compass",
   "title": "Compass",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "kind": "page",
   "page": "html/index.html",
   "summary": "A heading tape at the top of the screen, with the game's clock and the weather beside it. Only you see it.",

@@ -16,7 +16,14 @@ export const LIMITS = {
   files: 2000,
   path: 200,
   depth: 12,
+  cover: 1024 * 1024,
+  screenshot: 2 * 1024 * 1024,
+  screenshots: 8,
 };
+
+// The pictures a resource's page and card show (vimp-resource.json `cover` and `screenshots`).
+export const MEDIA_OK = ["png", "jpg", "jpeg", "webp"];
+export const MEDIA_TYPE = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
 
 export const KINDS = ["server", "page", "theme"];
 export const PERSONAL = ["page", "theme"];
@@ -32,7 +39,7 @@ export const LICENSE_RE = /^[A-Za-z0-9.+-]{2,40}$/;
 export const TAG_RE = /^[a-z0-9][a-z0-9-]{0,23}$/;
 const CONVAR_RE = /^[A-Za-z0-9_]{1,64}$/;
 
-const ext = (path) => {
+export const ext = (path) => {
   const base = path.slice(path.lastIndexOf("/") + 1);
   const dot = base.lastIndexOf(".");
   return dot > 0 ? base.slice(dot + 1).toLowerCase() : "";
@@ -108,6 +115,12 @@ export function metaProblems(meta, folder) {
     p.push("tags: up to 8 lowercase words");
   if (meta.homepage !== undefined && !(typeof meta.homepage === "string" && /^https:\/\/[^\s<>"]{3,200}$/.test(meta.homepage)))
     p.push("homepage: an https:// address");
+  const mediaPath = (v) => typeof v === "string" && MEDIA_OK.includes(ext(v)) && !pathProblem(`${folder}/${v}`);
+  if (meta.cover !== undefined && !mediaPath(meta.cover)) p.push("cover: a .png, .jpg or .webp picture in the folder, e.g. media/cover.png");
+  if (meta.screenshots !== undefined
+    && !(Array.isArray(meta.screenshots) && meta.screenshots.length <= LIMITS.screenshots && meta.screenshots.every(mediaPath)
+      && new Set(meta.screenshots).size === meta.screenshots.length))
+    p.push(`screenshots: up to ${LIMITS.screenshots} different .png, .jpg or .webp pictures in the folder`);
   if (meta.kind === "page") {
     if (!(typeof meta.page === "string" && /\.html?$/i.test(meta.page) && !pathProblem(`${folder}/${meta.page}`)))
       p.push("page: the page's HTML file in the folder, e.g. html/index.html");
@@ -115,7 +128,8 @@ export function metaProblems(meta, folder) {
   return p;
 }
 
-/** Everything about a package: throws PackageError, or gives { meta, folder, files, size, readme }. */
+/** Everything about a package: throws PackageError, or gives { meta, folder, files, size, readme, media }. `media`:
+ * its cover and screenshots, [{ role: "cover" | "shot-N", path, ext, type, bytes }]. */
 export async function check(buf) {
   if (buf.length > LIMITS.zip) throw new PackageError([`the zip is over ${LIMITS.zip / 1048576} MB`]);
   let list;
@@ -142,6 +156,22 @@ export async function check(buf) {
   if (meta.kind === "server" && !has("fxmanifest.lua") && !has("__resource.lua")) problems.push("a server resource needs fxmanifest.lua");
   if (meta.kind === "theme" && !has("theme.json")) problems.push("a theme needs theme.json");
   if (meta.kind === "page" && typeof meta.page === "string" && !has(meta.page)) problems.push(`page: ${meta.page} is not in the folder`);
+  // The pictures: each must be in the folder, small enough, and really a PNG, JPEG or WebP.
+  const wanted = [];
+  if (typeof meta.cover === "string") wanted.push({ role: "cover", path: meta.cover, max: LIMITS.cover });
+  if (Array.isArray(meta.screenshots)) meta.screenshots.forEach((path, i) => wanted.push({ role: `shot-${i + 1}`, path, max: LIMITS.screenshot }));
+  const media = [];
+  for (const w of wanted) {
+    if (problems.length) break;
+    const e = byName.get(`${folder}/${w.path}`);
+    if (!e) { problems.push(`${w.path}: named in vimp-resource.json but not in the folder`); continue; }
+    if (e.usize > w.max) { problems.push(`${w.path}: over ${w.max / 1048576} MB`); continue; }
+    let bytes;
+    try { bytes = await read(buf, e, w.max); } catch { problems.push(`${w.path}: cannot be read`); continue; }
+    const kind = ext(w.path);
+    if (!looksLike(bytes, kind)) { problems.push(`${w.path}: not a ${kind.toUpperCase()} picture`); continue; }
+    media.push({ role: w.role, path: w.path, ext: kind === "jpeg" ? "jpg" : kind, type: MEDIA_TYPE[kind], bytes });
+  }
   if (problems.length) throw new PackageError([...new Set(problems)]);
   let readme = "";
   const r = byName.get(`${folder}/README.md`);
@@ -149,7 +179,16 @@ export async function check(buf) {
     try { readme = new TextDecoder().decode(await read(buf, r, 64 * 1024)); } catch { readme = ""; }
   }
   const files = list.filter((e) => !e.dir);
-  return { meta, folder, files: files.length, size: files.reduce((n, e) => n + e.usize, 0), readme };
+  return { meta, folder, files: files.length, size: files.reduce((n, e) => n + e.usize, 0), readme, media };
+}
+
+/** Whether `b` starts as a picture of that kind should. */
+function looksLike(b, kind) {
+  const at = (i, ...xs) => xs.every((x, j) => b[i + j] === x);
+  if (kind === "png") return at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (kind === "jpg" || kind === "jpeg") return at(0, 0xff, 0xd8, 0xff);
+  if (kind === "webp") return at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50);
+  return false;
 }
 
 /** -1, 0 or 1: a before, equal to or after b (MAJOR.MINOR.PATCH, a -pre before its release). */

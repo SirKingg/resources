@@ -41,7 +41,7 @@ createServer(async (req, res) => {
     res.writeHead(r.status, r.headers).end();
     return;
   }
-  if (/^\/(api|auth|dl)\//.test(url.pathname)) {
+  if (/^\/(api|auth|dl|media)\//.test(url.pathname)) {
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const body = chunks.length ? Buffer.concat(chunks) : undefined;

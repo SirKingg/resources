@@ -4,7 +4,10 @@
 //   hub      this repo: official/<name>, VI:MP's personal resources (pages and themes), each with its vimp-resource.json
 // Until each has its own vimp-resource.json, its hub fields are here; the version is fxmanifest.lua's. A version the
 // hub has is never published again (versions are immutable): raise `version` in fxmanifest.lua to publish a change.
-import { readFileSync, existsSync } from "node:fs";
+// Pictures: official/media/<name>/ in this repo holds a resource's cover.* and shot-<n>.* (png, jpg or webp). They go
+// into its package as media/, named in its vimp-resource.json as `cover` and `screenshots`, so the resource's own
+// repo needs no pictures. Changing them needs a new version too.
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packFolder } from "./pack.mjs";
@@ -85,6 +88,22 @@ export function findRepo() {
   return findSources().vimp;
 }
 
+const PICTURE = /^(cover|shot-(\d+))\.(png|jpe?g|webp)$/;
+
+/** The pictures this repo keeps for a resource: { files: [[rel, bytes]], cover, screenshots }. */
+export function mediaFor(hub, name) {
+  const dir = hub ? join(hub, "official", "media", name) : "";
+  if (!dir || !existsSync(dir)) return { files: [], fields: {} };
+  const found = readdirSync(dir).map((f) => [f, f.match(PICTURE)]).filter(([, m]) => m);
+  const cover = found.find(([, m]) => m[1] === "cover");
+  const shots = found.filter(([, m]) => m[2]).sort((a, b) => Number(a[1][2]) - Number(b[1][2]));
+  const files = [...(cover ? [cover] : []), ...shots].map(([f]) => [`media/${f}`, new Uint8Array(readFileSync(join(dir, f)))]);
+  const fields = {};
+  if (cover) fields.cover = `media/${cover[0]}`;
+  if (shots.length) fields.screenshots = shots.map(([f]) => `media/${f}`);
+  return { files, fields };
+}
+
 /** [{ name, version, zip }] for each official resource whose checkout is there. `sources`: findSources(), or a
  * VI-MP checkout's folder (only its resources). */
 export function officialPackages(sources = findSources()) {
@@ -100,8 +119,10 @@ export function officialPackages(sources = findSources()) {
     const version = own
       ? JSON.parse(readFileSync(ownFile, "utf8")).version
       : (readFileSync(join(dir, "fxmanifest.lua"), "utf8").match(/^version\s+'([^']+)'/m) || [])[1] || "1.0.0";
-    const meta = own ? undefined : { name: o.name, version, kind: "server", ...o.meta };
-    out.push({ name: o.name, version, zip: packFolder(dir, meta, o.exclude || []) });
+    const media = mediaFor(src.hub, o.name);
+    let meta = own ? undefined : { name: o.name, version, kind: "server", ...o.meta };
+    if (media.files.length) meta = { ...(meta || JSON.parse(readFileSync(ownFile, "utf8"))), ...media.fields };
+    out.push({ name: o.name, version, zip: packFolder(dir, meta, o.exclude || [], media.files) });
   }
   return out;
 }

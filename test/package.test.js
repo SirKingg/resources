@@ -128,3 +128,30 @@ test("pack leaves out what it is told to", async () => {
   assert.equal(r.files, 2);
   rmSync(root, { recursive: true, force: true });
 });
+
+// ---- cover and screenshots ----------------------------------------------------------------------------------
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
+const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+
+test("a cover and screenshots come out with the package, each as the picture it says it is", async () => {
+  const buf = server({ cover: "media/cover.png", screenshots: ["media/1.jpg", "media/2.webp"] },
+    [["vimp-speedometer/media/cover.png", PNG], ["vimp-speedometer/media/1.jpg", JPG], ["vimp-speedometer/media/2.webp", WEBP]]);
+  const pkg = await check(buf);
+  assert.deepEqual(pkg.media.map((m) => [m.role, m.ext, m.type, m.bytes.length]),
+    [["cover", "png", "image/png", PNG.length], ["shot-1", "jpg", "image/jpeg", JPG.length], ["shot-2", "webp", "image/webp", WEBP.length]]);
+  assert.deepEqual((await check(server())).media, []);
+});
+
+test("pictures that are missing, too big, not pictures or badly named are refused", async () => {
+  assert.match((await problems(server({ cover: "media/cover.png" })))[0], /not in the folder/);
+  assert.match((await problems(server({ cover: "media/cover.png" }, [["vimp-speedometer/media/cover.png", JPG]])))[0], /not a PNG/);
+  assert.match((await problems(server({ cover: "media/cover.gif" }, [["vimp-speedometer/media/cover.gif", PNG]])))[0], /^cover:/);
+  assert.match((await problems(server({ cover: "../x.png" })))[0], /^cover:/);
+  assert.match((await problems(server({ screenshots: "a.png" })))[0], /^screenshots:/);
+  assert.match((await problems(server({ screenshots: ["a.png", "a.png"] })))[0], /^screenshots:/);
+  assert.match((await problems(server({ screenshots: Array.from({ length: 9 }, (_, i) => `s${i}.png`) })))[0], /^screenshots:/);
+  const big = new Uint8Array(1024 * 1024 + 1);
+  big.set(PNG);
+  assert.match((await problems(server({ cover: "c.png" }, [["vimp-speedometer/c.png", big]])))[0], /over 1 MB/);
+});

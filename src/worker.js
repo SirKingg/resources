@@ -1,7 +1,7 @@
 // resources.vimp.app on one Cloudflare Worker: the API (docs/API.md), the sign-in, the downloads, and the site's
 // own files (public/, served by the ASSETS binding). Bindings (wrangler.toml.example): DB (D1), FILES (R2), ASSETS;
 // DISCORD_CLIENT_ID; secrets DISCORD_CLIENT_SECRET, PUBLISH_TOKEN; ADMINS (user ids, comma separated).
-import { check, compareVersions, PackageError, LIMITS, NAME_RE, VERSION_RE, PERSONAL, LICENSE_RE, TAG_RE } from "./package.js";
+import { check, compareVersions, PackageError, LIMITS, NAME_RE, VERSION_RE, PERSONAL, LICENSE_RE, TAG_RE, MEDIA_TYPE, ext } from "./package.js";
 
 const DAY = 86400000;
 const SESSION_DAYS = 30;
@@ -132,10 +132,26 @@ async function signOut(req, env) {
 
 // ---- reading ----------------------------------------------------------------------------------------------
 
+/** A version's pictures, as this server's addresses: { cover, screenshots } from its vimp-resource.json (`meta`, the
+ * JSON text or the object). upload() keeps them in R2 as "<name>/<version>/cover.<ext>" and "shot-N.<ext>". */
+function mediaOf(name, version, meta) {
+  const m = typeof meta === "string" ? parse(meta, {}) : meta || {};
+  const url = (role, path) => {
+    const x = ext(path);
+    return MEDIA_TYPE[x] ? `/media/${name}/${version}/${role}.${x === "jpeg" ? "jpg" : x}` : undefined;
+  };
+  const cover = typeof m.cover === "string" ? url("cover", m.cover) : undefined;
+  const screenshots = Array.isArray(m.screenshots)
+    ? m.screenshots.map((p, i) => (typeof p === "string" ? url(`shot-${i + 1}`, p) : undefined)).filter(Boolean)
+    : [];
+  return { cover, screenshots };
+}
+
 const resourceOut = (r) => ({
   name: r.name, title: r.title, kind: r.kind, personal: PERSONAL.includes(r.kind), summary: r.summary,
   authors: parse(r.authors, []), tags: parse(r.tags, []), license: r.license, homepage: r.homepage,
   official: !!r.official, latest: r.latest, downloads: r.downloads, owner: r.owner_name || undefined,
+  cover: r.latest_meta ? mediaOf(r.name, r.latest, r.latest_meta).cover : undefined,
   updatedAt: r.updated_at,
 });
 const versionOut = (v, name) => ({
@@ -143,6 +159,7 @@ const versionOut = (v, name) => ({
   minVimp: v.min_vimp || undefined, dependencies: parse(v.dependencies, []), convars: parse(v.convars, []),
   page: v.page || undefined, createdAt: v.created_at, reason: v.reason || undefined,
   url: `/dl/${name}/${v.version}.zip`,
+  ...(v.meta ? mediaOf(name, v.version, v.meta) : {}),
 });
 
 async function list(req, env) {
@@ -161,7 +178,8 @@ async function list(req, env) {
   }
   const offset = Math.max(0, Math.min(10000, Number(q.get("offset")) || 0));
   const { results } = await env.DB.prepare(
-    `SELECT r.*, u.name AS owner_name FROM resources r JOIN users u ON u.id = r.owner_id WHERE ${where.join(" AND ")}
+    `SELECT r.*, u.name AS owner_name, v.meta AS latest_meta FROM resources r JOIN users u ON u.id = r.owner_id
+     LEFT JOIN versions v ON v.name = r.name AND v.version = r.latest WHERE ${where.join(" AND ")}
      ORDER BY r.official DESC, r.downloads DESC, r.updated_at DESC LIMIT 100 OFFSET ?`,
   ).bind(...args, offset).all();
   return json({ resources: results.map(resourceOut) });
@@ -178,8 +196,10 @@ async function one(req, env, name) {
   ).bind(name).all();
   results.sort((a, b) => compareVersions(b.version, a.version));
   const edited = mine ? Object.keys(await editsOf(env, name)) : undefined;
+  const top = results.find((v) => v.version === r.latest);
+  const pictures = top ? mediaOf(name, top.version, top.meta) : { cover: undefined, screenshots: [] };
   return json({
-    resource: { ...resourceOut(r), readme: r.readme, hidden: mine ? !!r.hidden : undefined, edited },
+    resource: { ...resourceOut(r), ...pictures, readme: r.readme, hidden: mine ? !!r.hidden : undefined, edited },
     versions: results.map((v) => versionOut(v, name)), mine: !!mine, admin: !!(me && me.admin),
   });
 }
@@ -188,7 +208,7 @@ async function one(req, env, name) {
 async function catalog(env) {
   const { results } = await env.DB.prepare(
     `SELECT r.name, r.title, r.kind, r.summary, r.official, r.downloads, r.tags, v.version, v.sha256, v.size, v.min_vimp,
-            v.dependencies, v.convars, v.page
+            v.dependencies, v.convars, v.page, v.meta
      FROM resources r JOIN versions v ON v.name = r.name AND v.version = r.latest
      WHERE r.hidden = 0 AND v.status = 'approved' ORDER BY r.official DESC, r.downloads DESC`,
   ).all();
@@ -198,7 +218,7 @@ async function catalog(env) {
       name: r.name, title: r.title, kind: r.kind, personal: PERSONAL.includes(r.kind), summary: r.summary,
       official: !!r.official, downloads: r.downloads, tags: parse(r.tags, []), version: r.version, sha256: r.sha256,
       size: r.size, minVimp: r.min_vimp || undefined, dependencies: parse(r.dependencies, []), convars: parse(r.convars, []),
-      page: r.page || undefined, url: `/dl/${r.name}/${r.version}.zip`,
+      page: r.page || undefined, url: `/dl/${r.name}/${r.version}.zip`, cover: mediaOf(r.name, r.version, r.meta).cover,
     })),
   }, 200, { "cache-control": "public, max-age=60", "access-control-allow-origin": "*" });
 }
@@ -220,6 +240,28 @@ async function download(req, env, name, version) {
       "content-disposition": `attachment; filename="${name}-${version}.zip"`,
       "x-sha256": v.sha256,
       "cache-control": v.status === "approved" ? "public, max-age=31536000, immutable" : "no-store",
+      ...SECURITY,
+    },
+  });
+}
+
+/** A version's cover or screenshot. Like its zip: anyone for an approved version, its owner and the admins otherwise. */
+async function picture(req, env, name, version, file) {
+  const v = await env.DB.prepare("SELECT v.status, r.hidden, r.owner_id FROM versions v JOIN resources r ON r.name = v.name WHERE v.name = ? AND v.version = ?")
+    .bind(name, version).first();
+  if (!v) return fail(404, "no such picture");
+  const open = v.status === "approved" && !v.hidden;
+  if (!open) {
+    const me = await who(req, env, false);
+    if (!me || !(me.admin || me.user.id === v.owner_id)) return fail(404, "no such picture");
+  }
+  const obj = await env.FILES.get(`${name}/${version}/${file}`);
+  if (!obj) return fail(404, "no such picture");
+  return new Response(obj.body, {
+    headers: {
+      "content-type": MEDIA_TYPE[ext(file)] || "application/octet-stream",
+      "content-security-policy": "default-src 'none'; sandbox",
+      "cache-control": open ? "public, max-age=31536000, immutable" : "no-store",
       ...SECURITY,
     },
   });
@@ -326,6 +368,9 @@ async function upload(req, env) {
     return fail(409, `${m.name} ${m.version} is already published: raise the version`);
   const sum = await sha256(buf);
   await env.FILES.put(`${m.name}/${m.version}.zip`, buf, { httpMetadata: { contentType: "application/zip" }, customMetadata: { sha256: sum } });
+  for (const x of pkg.media) {
+    await env.FILES.put(`${m.name}/${m.version}/${x.role}.${x.ext}`, x.bytes, { httpMetadata: { contentType: x.type } });
+  }
   const status = me.admin ? "approved" : "pending";
   const stmts = [];
   if (!existing) {
@@ -459,6 +504,8 @@ export default {
       if (r && m === "GET") return await one(req, env, r[1]);
       r = p.match(/^\/dl\/([a-z0-9_-]{2,48})\/([0-9a-z.-]{5,40})\.zip$/);
       if (r && m === "GET") return VERSION_RE.test(r[2]) ? await download(req, env, r[1], r[2]) : fail(404, "no such version");
+      r = p.match(/^\/media\/([a-z0-9_-]{2,48})\/([0-9a-z.-]{5,40})\/((?:cover|shot-[1-8])\.(?:png|jpg|webp))$/);
+      if (r && m === "GET") return VERSION_RE.test(r[2]) ? await picture(req, env, r[1], r[2], r[3]) : fail(404, "no such picture");
       if (p === "/api/me" && m === "GET") {
         const me = await who(req, env, false);
         return json(me ? { user: me.user, admin: me.admin } : { user: null });
@@ -482,7 +529,7 @@ export default {
         if (p === "/api/admin/report" && m === "POST") return await resolveReport(req, env);
         if (p === "/api/admin/ban" && m === "POST") return await ban(req, env);
       }
-      if (p.startsWith("/api/") || p.startsWith("/auth/") || p.startsWith("/dl/")) return fail(404, "not found");
+      if (p.startsWith("/api/") || p.startsWith("/auth/") || p.startsWith("/dl/") || p.startsWith("/media/")) return fail(404, "not found");
       return env.ASSETS ? env.ASSETS.fetch(req) : fail(404, "not found");
     } catch (e) {
       console.error(e && e.stack || e);
