@@ -121,4 +121,16 @@ No `.lua` of any kind, `fxmanifest.lua` included: the page is named in `vimp-res
 `theme`: only `.json .png .jpg .jpeg .webp .svg .ttf .otf .woff .woff2 .txt .md`.
 
 The site checks all of this when a version is uploaded, and the launcher checks it again before installing.
+
+### JavaScript and C# in a `server` resource
+
+VI:MP 0.3.3-beta.1 and newer run a resource's JavaScript and C# next to its Lua, as FiveM does
+([RESOURCES.md](https://github.com/VI-MP/VI-MP/blob/develop/docs/RESOURCES.md#lua-javascript-and-c)). Here:
+
+- **JavaScript is accepted** in a `server` resource (`server.js`, `client.js` named in `fxmanifest.lua`). It only runs
+  where it is turned on: `set vimp_js 1` on the server, `js=1` in a player's game, with the release's runtimes zip.
+  Elsewhere the resource's Lua runs and its JS is skipped, so say in your description that it needs `vimp_js`, and
+  keep what the resource cannot do without in Lua.
+- **Compiled C# (`.dll`, `.net.dll`) is refused**, as every library is: client C# is not sandboxed, and the hub does
+  not hand out code that would run with the player's rights. Share a C# resource as source, or from your own site.
 Then a person reviews every version of a community resource before it shows in the launcher.
