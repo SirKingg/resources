@@ -1,5 +1,5 @@
 // VI:MP's own resources, as packages for the hub. Each comes from a checkout of the repo it lives in:
-//   vimp     a VI-MP checkout (VIMP_REPO, else ../VI-MP): testdata/example/resources/<name>
+//   vimp     a VI-MP checkout (VIMP_REPO, else ../VI-MP): server-data/resources/<name>
 //   trainer  a bcortezf/vimp-resources checkout (VIMP_TRAINER_REPO, else ../bcortezf-vimp-resources): resources/<name>
 //   hub      this repo: official/<name>, VI:MP's personal resources (pages and themes), each with its vimp-resource.json
 // Until each has its own vimp-resource.json, its hub fields are here; the version is fxmanifest.lua's. A version the
@@ -9,49 +9,54 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packFolder } from "./pack.mjs";
 
-const VIMP_HOME = "https://github.com/bcortezf/VI-MP";
+const VIMP_HOME = "https://github.com/VI-MP/VI-MP";
 
 export const OFFICIAL = [
   {
-    name: "vimp-speedometer", from: "vimp", path: "testdata/example/resources/vimp-speedometer",
+    name: "vimp-speedometer", from: "vimp", path: "server-data/resources/vimp-speedometer",
     meta: { title: "Speedometer", summary: "A sports car speedometer: speed, revs, gear and the car's health, bottom right.", tags: ["hud", "vehicles"],
       authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   {
-    name: "oxmysql", from: "vimp", path: "testdata/example/resources/oxmysql",
+    name: "oxmysql", from: "vimp", path: "server-data/resources/oxmysql",
     meta: { title: "oxmysql", summary: "oxmysql's API over VI:MP's built-in database: ESX and QBCore resources save without a MySQL server.",
       tags: ["database", "framework"], authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   {
-    name: "mysql-async", from: "vimp", path: "testdata/example/resources/mysql-async",
+    name: "mysql-async", from: "vimp", path: "server-data/resources/mysql-async",
     meta: { title: "mysql-async", summary: "mysql-async's API over VI:MP's built-in database, for older resources.", tags: ["database", "framework"],
       authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   // VI:MP's optional parts (0.3.1-beta.6): each is on for every player while its resource runs, off without it.
   {
-    name: "chat", from: "vimp", path: "testdata/example/resources/chat",
+    name: "chat", from: "vimp", path: "server-data/resources/chat",
     meta: { title: "Chat", summary: "The text chat for every player, with who joins, leaves and dies. Without it nobody has chat.",
       tags: ["chat", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
   {
-    name: "playerlist", from: "vimp", path: "testdata/example/resources/playerlist",
+    name: "playerlist", from: "vimp", path: "server-data/resources/playerlist",
     meta: { title: "Player list", summary: "The list of everyone on the server, for every player. Without it nobody has it.",
       tags: ["hud", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
   {
-    name: "playernames", from: "vimp", path: "testdata/example/resources/playernames",
+    name: "playernames", from: "vimp", path: "server-data/resources/playernames",
     meta: { title: "Player names", summary: "Name tags over the other players, for every player. Without it nobody sees them.",
       tags: ["hud", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
   {
-    name: "playerblips", from: "vimp", path: "testdata/example/resources/playerblips",
+    name: "playerblips", from: "vimp", path: "server-data/resources/playerblips",
     meta: { title: "Player blips", summary: "Every other player on the minimap and the map, for every player.",
       tags: ["map", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
   },
   {
-    name: "pvp", from: "vimp", path: "testdata/example/resources/pvp",
+    name: "pvp", from: "vimp", path: "server-data/resources/pvp",
     meta: { title: "PvP commands", summary: "/passive, /pvp and /team for the players, under the server's vimp_pvp rule. Without it they have no commands.",
       tags: ["pvp", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
+  },
+  {
+    name: "voice", from: "vimp", path: "server-data/resources/voice",
+    meta: { title: "Voice chat", summary: "Proximity voice chat with push to talk, for every player. Without it the server relays no voice and no microphone opens.",
+      tags: ["voice", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   {
     name: "vimp-trainer", from: "trainer", path: "resources/vimp-trainer", exclude: ["tools/"],

@@ -92,7 +92,8 @@ The Discord secret comes from the Discord application (OAuth2 → Reset Secret),
 `https://resources.vimp.app/auth/discord/callback`. The second command makes the publish token, the third puts it
 in Cloudflare: keep a copy in a password manager, it is needed again for each official release.
 
-**6. VI:MP's own resources** (the speedometer, oxmysql, mysql-async, chat, playerlist, playernames, playerblips and pvp):
+**6. VI:MP's own resources** (the speedometer, oxmysql, mysql-async, chat, playerlist, playernames, playerblips, voice and pvp; from a
+VI-MP checkout beside this repo with its `server-data` submodule: `git submodule update --init`):
 
 ```powershell
 $env:PUBLISH_TOKEN = "<the publish token>"; node tools/publish-official.mjs
