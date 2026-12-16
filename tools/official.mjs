@@ -58,7 +58,7 @@ export const OFFICIAL = [
   },
   {
     name: "voice", from: "vimp", path: "server-data/resources/voice",
-    meta: { title: "Voice chat", summary: "Proximity voice chat with push to talk, for every player. Without it the server relays no voice and no microphone opens.",
+    meta: { title: "Voice chat", summary: "Proximity voice chat with push to talk, for every player. With its HUD. VI:MP only carries voice: without a voice resource no microphone opens.",
       tags: ["voice", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   {
