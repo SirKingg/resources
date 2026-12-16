@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packFolder } from "./pack.mjs";
 
-const VIMP_HOME = "https://github.com/bcortezf/VI-MP";
+const VIMP_HOME = "https://github.com/VI-MP/VI-MP";
 
 export const OFFICIAL = [
   {
@@ -55,6 +55,11 @@ export const OFFICIAL = [
     name: "pvp", from: "vimp", path: "server-data/resources/pvp",
     meta: { title: "PvP commands", summary: "/passive, /pvp and /team for the players, under the server's vimp_pvp rule. Without it they have no commands.",
       tags: ["pvp", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", minVimp: "0.3.1-beta.6", homepage: VIMP_HOME },
+  },
+  {
+    name: "voice", from: "vimp", path: "server-data/resources/voice",
+    meta: { title: "Voice chat", summary: "Proximity voice chat with push to talk, for every player. With its HUD. VI:MP only carries voice: without a voice resource no microphone opens.",
+      tags: ["voice", "core"], authors: ["VI:MP"], license: "GPL-3.0-only", homepage: VIMP_HOME },
   },
   {
     name: "vimp-trainer", from: "trainer", path: "resources/vimp-trainer", exclude: ["tools/"],
