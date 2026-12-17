@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-own-lang>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,40 +11,59 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;0,900;1,800;1,900&family=Mr+Dafoe&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/style.css">
+  <script src="/site.js" defer></script>
 </head>
 <body>
-  <header class="top wrap">
-    <!-- vimp.app's nav (logo left, caps links right, the language last), with the hub's own pages in it. -->
-    <nav class="site">
-      <a class="brand" href="#/" aria-label="VI:MP Resources">
-        <span class="vimp"><span class="vi sun">VI</span><span class="dp"><i></i><i></i></span><span>MP</span></span>
-        <span class="sig">resources</span>
-      </a>
-      <div class="l caps">
-        <span id="nav">
-          <a href="#/" data-route="" data-i18n="nav.browse">Browse</a>
-          <a href="#/upload" data-route="upload" data-i18n="nav.publish">Publish</a>
-          <a href="#/mine" data-route="mine" id="nav-mine" hidden data-i18n="nav.mine">My resources</a>
-          <a href="#/admin" data-route="admin" id="nav-admin" hidden data-i18n="nav.admin">Admin</a>
-        </span>
-        <span class="who" id="who"></span>
-        <select id="lang" aria-label="Language" data-i18n-aria-label="nav.language" hidden></select>
-      </div>
-    </nav>
-  </header>
+  <!-- vimp.app's header and footer: VI-MP/web's tools/site-chrome.py --print resources --base https://vimp.app -->
+<!-- site-head: tools/site-chrome.py writes this; edit it there. -->
+<header class="site-head"><div class="in">
+<a class="logo" href="https://vimp.app/" aria-label="VI:MP"><span class="sun">VI</span><span class="dp"><i></i><i></i></span><span>MP</span></a>
+<nav aria-label="Menu" data-i18n-aria-label="nav.menu">
+<button class="burger" type="button" aria-expanded="false" aria-controls="site-menu"><span data-i18n="nav.menu">Menu</span></button>
+<div class="grp" id="site-menu">
+<div class="dd cur"><button type="button" aria-expanded="false"><span data-i18n="nav.play">Play</span></button><div class="menu">
+<a href="https://vimp.app/#instalar"><span data-i18n="nav.install">Install</span><small data-i18n="nav.install.d">Download the launcher and get started</small></a>
+<a href="https://vimp.app/#servidores"><span data-i18n="nav.servers">Servers</span><small data-i18n="nav.servers.d">Join a public server</small></a>
+<a href="https://resources.vimp.app" aria-current="page"><span data-i18n="nav.resources">Resources</span><small data-i18n="nav.resources.d">Scripts and themes for your server</small></a>
+</div></div>
+<div class="dd"><button type="button" aria-expanded="false"><span data-i18n="nav.host">Host</span></button><div class="menu">
+<a href="https://vimp.app/host"><span data-i18n="nav.hostguide">Host a server</span><small data-i18n="nav.hostguide.d">Ports, server.cfg and the public list</small></a>
+<a href="https://vimp.app/maps"><span data-i18n="nav.maps">Maps</span><small data-i18n="nav.maps.d">Custom maps and new models</small></a>
+</div></div>
+<div class="dd"><button type="button" aria-expanded="false"><span data-i18n="nav.develop">Develop</span></button><div class="menu">
+<a href="https://vimp.app/docs"><span data-i18n="nav.docs">Docs</span><small data-i18n="nav.docs.d">The Lua API for resources</small></a>
+<a href="https://vimp.app/natives"><span data-i18n="nav.natives">Natives</span><small data-i18n="nav.natives.d">Every GTA VI native, searchable</small></a>
+<a href="https://vimp.app/status"><span data-i18n="nav.status">Sync status</span><small data-i18n="nav.status.d">What already works between players</small></a>
+<a href="https://github.com/VI-MP/VI-MP"><span>GitHub</span><small data-i18n="nav.github.d">Source code, issues and releases</small></a>
+</div></div>
+<a class="top" href="https://vimp.app/#comunidad" data-i18n="nav.community">Community</a></div>
+<select class="lang" id="lang" aria-label="Language" data-i18n-aria-label="nav.language" hidden></select>
+</nav></div></header>
+<!-- /site-head -->
+  <!-- The hub's own pages, under vimp.app's header (site.css). -->
+  <div class="hubbar"><div class="wrap">
+    <a class="hubname" href="#/" data-i18n="nav.resources">Resources</a>
+    <span id="nav">
+      <a href="#/" data-route="" data-i18n="nav.browse">Browse</a>
+      <a href="#/upload" data-route="upload" data-i18n="nav.publish">Publish</a>
+      <a href="#/mine" data-route="mine" id="nav-mine" hidden data-i18n="nav.mine">My resources</a>
+      <a href="#/admin" data-route="admin" id="nav-admin" hidden data-i18n="nav.admin">Admin</a>
+    </span>
+    <span class="who" id="who"></span>
+  </div></div>
   <main class="wrap" id="view" aria-live="polite"></main>
-  <footer class="foot wrap">
-    <div class="stripe"><i></i><i></i><i></i></div>
-    <div class="soc caps">
-      <a href="https://vimp.app">vimp.app</a>
-      <a href="https://discord.gg/PAAVfqVw6M">Discord</a>
-      <a href="https://github.com/VI-MP/VI-MP">GitHub</a>
-      <a href="https://github.com/VI-MP/resources/blob/main/docs/FORMAT.md" data-i18n="foot.format">Package format</a>
-    </div>
-    <span data-i18n="foot.legal">VI:MP is an independent community project, not affiliated with Rockstar Games or Take-Two. Grand Theft Auto is a trademark of its owners.</span>
-    <span data-i18n="foot.license">Each resource belongs to its authors, under its own license. Barlow and Mr Dafoe fonts under SIL OFL 1.1.</span>
-  </footer>
+  <p class="hubnote wrap"><span data-i18n="foot.license">Each resource belongs to its authors, under its own license. Barlow and Mr Dafoe fonts under SIL OFL 1.1.</span>
+    <a href="https://github.com/VI-MP/resources/blob/main/docs/FORMAT.md" data-i18n="foot.format">Package format</a></p>
+<!-- site-foot: tools/site-chrome.py writes this; edit it there. -->
+<footer class="site-foot"><div class="in"><div class="stripe"><i></i><i></i><i></i></div><div class="cols">
+<div><b data-i18n="nav.play">Play</b><a href="https://vimp.app/#instalar" data-i18n="nav.install">Install</a><a href="https://vimp.app/#servidores" data-i18n="nav.servers">Servers</a><a href="https://resources.vimp.app" data-i18n="nav.resources">Resources</a></div>
+<div><b data-i18n="nav.host">Host</b><a href="https://vimp.app/host" data-i18n="nav.hostguide">Host a server</a><a href="https://vimp.app/maps" data-i18n="nav.maps">Maps</a></div>
+<div><b data-i18n="nav.develop">Develop</b><a href="https://vimp.app/docs" data-i18n="nav.docs">Docs</a><a href="https://vimp.app/natives" data-i18n="nav.natives">Natives</a><a href="https://vimp.app/status" data-i18n="nav.status">Sync status</a><a href="https://github.com/VI-MP/VI-MP">GitHub</a></div>
+<div><b data-i18n="nav.community">Community</b><a href="https://discord.gg/PAAVfqVw6M">Discord</a><a href="https://fluxer.gg/d1mOVKb1">Fluxer</a></div>
+</div><p class="legal" data-i18n="footer">VI:MP is an independent community project, not affiliated with Rockstar Games or Take-Two. Grand Theft Auto is a trademark of its owners. Barlow and Mr Dafoe fonts under SIL OFL 1.1.</p></div></footer>
+<!-- /site-foot -->
   <script type="module" src="/app.js"></script>
 </body>
 </html>
