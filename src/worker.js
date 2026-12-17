@@ -1,6 +1,7 @@
 // resources.vimp.app on one Cloudflare Worker: the API (docs/API.md), the sign-in, the downloads, and the site's
 // own files (public/, served by the ASSETS binding). Bindings (wrangler.toml.example): DB (D1), FILES (R2), ASSETS;
 // DISCORD_CLIENT_ID; secrets DISCORD_CLIENT_SECRET, PUBLISH_TOKEN; ADMINS (user ids, comma separated).
+import { linkPage, linkMake, pass as gamePass, redeem as gameRedeem, unlink as gameUnlink } from "./gamelink.js";
 import { check, compareVersions, PackageError, LIMITS, NAME_RE, VERSION_RE, PERSONAL, LICENSE_RE, TAG_RE, MEDIA_TYPE, ext } from "./package.js";
 
 const DAY = 86400000;
@@ -102,10 +103,10 @@ async function discordDone(req, env) {
   const id = `discord:${d.id}`;
   const name = String(d.global_name || d.username || "player").slice(0, 48);
   const avatar = d.avatar ? `https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png?size=64` : "";
-  return signIn(env, id, name, avatar);
+  return signIn(env, id, name, avatar, cookies(req).vimp_next || "");
 }
 
-async function signIn(env, id, name, avatar) {
+async function signIn(env, id, name, avatar, next = "") {
   const now = Date.now();
   await env.DB.prepare(
     "INSERT INTO users (id, name, avatar, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, avatar = excluded.avatar",
@@ -118,8 +119,10 @@ async function signIn(env, id, name, avatar) {
     env.DB.prepare("INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)")
       .bind(await sha256(new TextEncoder().encode(sid)), id, now + SESSION_DAYS * DAY),
   ]);
-  const h = new Headers({ location: "/#/mine" });
+  // Back where the sign-in was asked for: only the game link's page (gamelink.js), else the player's page.
+  const h = new Headers({ location: /^\/auth\/game\?port=\d{4,5}&state=[0-9a-f]{32,64}$/.test(next) ? next : "/#/mine" });
   h.append("set-cookie", setCookie(COOKIE, sid, SESSION_DAYS * 86400));
+  h.append("set-cookie", setCookie("vimp_next", "", 0));
   h.append("set-cookie", setCookie("vimp_oauth", "", 0));
   return new Response(null, { status: 302, headers: h });
 }
@@ -516,6 +519,11 @@ export default {
       if (p === "/api/resource" && m === "POST") return await editResource(req, env);
       if (p === "/auth/discord" && m === "GET") return await discordStart(req, env);
       if (p === "/auth/discord/callback" && m === "GET") return await discordDone(req, env);
+      if (p === "/auth/game" && m === "GET") return await linkPage(req, env, who, setCookie);
+      if (p === "/auth/game" && m === "POST") return await linkMake(req, env, who);
+      if (p === "/api/game/pass" && m === "POST") return await gamePass(req, env, json, fail);
+      if (p === "/api/game/redeem" && m === "POST") return await gameRedeem(req, env, json, fail);
+      if (p === "/api/game/unlink" && m === "POST") return await gameUnlink(req, env, json);
       if (p === "/auth/fluxer") return fail(501, "Fluxer sign-in is coming: use Discord for now");
       if (p === "/auth/logout" && m === "POST") return await signOut(req, env);
       if (p.startsWith("/api/admin/")) {

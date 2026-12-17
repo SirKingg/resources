@@ -78,3 +78,8 @@ waiting, or rejected, is only served to its owner and the admins. Each download 
 | `POST /api/admin/resource` | `{ name, official?, hidden? }` | Marks a resource official, or hides it (from the list, the catalog and the downloads). |
 | `POST /api/admin/report` | `{ id }` | Marks a report done. |
 | `POST /api/admin/ban` | `{ user, banned? }` | Bans a player (`banned: false` lifts it) and ends their sessions. |
+
+## For game servers and the launcher: the game link
+
+`/auth/game`, `/api/game/pass`, `/api/game/redeem` and `/api/game/unlink` prove a player's Discord account to the
+game servers they join. They are described in [GAME-LINK.md](GAME-LINK.md).
