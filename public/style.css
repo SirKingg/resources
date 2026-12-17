@@ -48,28 +48,25 @@ input, textarea, select { font: 16px var(--body); color: var(--sand); background
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--flamingo); outline-offset: -1px; }
 :focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
 
-/* ---- top bar: vimp.app's nav (nav .l, #lang), with the hub's own pages ---- */
-.site { display: flex; justify-content: space-between; align-items: center; padding: 26px 0; }
-.brand { display: flex; align-items: center; color: var(--sand); position: relative; }
-.brand:hover { text-decoration: none; }
-.brand .vimp { font-size: 34px; }
-/* "resources" signs under the logo, as "multiplayer" does on vimp.app's hero, taking no room. */
-.brand .sig { position: absolute; left: 34px; top: 17px; font: 23px var(--script); color: var(--flamingo); white-space: nowrap;
-  transform: rotate(-5deg); text-shadow: 0 0 14px rgba(255, 79, 139, .45); pointer-events: none; }
-.site .l, #nav, .who { display: flex; align-items: center; }
-.site .l a, .who .out { margin-left: 20px; color: var(--mist); font-size: 15px; }
-.site .l a:hover, .who .out:hover, #nav a.on { color: var(--sand); text-decoration: none; }
-/* Sign in / out: links like the others (vimp.app's nav has no buttons), sign in in the brand colour. */
-.site .who .signin { color: var(--flamingo); }
-.site .who .signin:hover { color: var(--sand); }
-.who .out { background: none; border: 0; padding: 0; clip-path: none; font: inherit; font-size: 15px; letter-spacing: inherit; cursor: pointer; }
-.who img { width: 26px; height: 26px; border-radius: 50%; margin-left: 20px; }
-.who .name { color: var(--sand); font-size: 15px; margin-left: 8px; }
-.who img + .name { margin-left: 8px; }
-.who > .name:first-child { margin-left: 20px; }
-#lang { margin-left: 30px; background: var(--night-1); color: var(--mist); border: 1px solid var(--line); font: inherit; font-size: 13px;
-  letter-spacing: .08em; padding: 4px 8px; cursor: pointer; }
-#lang:hover { color: var(--sand); }
+/* ---- the hub's own pages, in a bar under vimp.app's header (site.css, the same on both sites) ---- */
+.hubbar { background: var(--night-1); border-bottom: 1px solid var(--line); }
+.hubbar .wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 24px; min-height: 54px; }
+.hubname { font: italic 800 22px var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--sand); margin-right: 6px; }
+.hubname:hover { text-decoration: none; color: var(--flamingo); }
+#nav, .who { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; }
+#nav a, .who .out { font: 700 15px var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--mist); padding: 4px 0; }
+#nav a:hover, .who .out:hover { color: var(--sand); text-decoration: none; }
+#nav a.on { color: var(--sand); box-shadow: 0 2px 0 var(--flamingo); }
+.who { margin-left: auto; }
+/* Sign in / out: links like the others, sign in in the brand colour. */
+.who .signin { font: 700 15px var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--flamingo); }
+.who .signin:hover { color: var(--sand); text-decoration: none; }
+.who .out { background: none; border: 0; clip-path: none; cursor: pointer; }
+.who img { width: 26px; height: 26px; border-radius: 50%; }
+.who .name { color: var(--sand); font-size: 15px; }
+.who img + .name { margin-left: -12px; }
+.hubnote { color: var(--mist-2); font-size: 14px; margin: 0 auto; }
+.hubnote a { margin-left: 6px; }
 
 /* ---- page ---- */
 main { min-height: 70vh; }
@@ -249,11 +246,6 @@ td { padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: top;
 td .tag { display: inline-block; margin-top: 4px; }
 
 /* footer, as on vimp.app */
-.foot { padding: 10px 0 50px; color: var(--mist-2); font-size: 14px; }
-.foot .stripe { margin-bottom: 24px; height: 8px; }
-.foot .soc { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-bottom: 12px; font-size: 15px; }
-.foot .soc a { color: var(--mist); }
-.foot .soc a:hover { color: var(--sand); text-decoration: none; }
 
 @media (max-width: 900px) {
   .detail, .editor { grid-template-columns: 1fr; }
@@ -263,16 +255,10 @@ td .tag { display: inline-block; margin-top: 4px; }
 }
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
-  .site { flex-wrap: wrap; gap: 26px 0; }
-  .site .l { flex-wrap: wrap; row-gap: 6px; }
   .edit .cols { grid-template-columns: 1fr; }
 }
-/* As vimp.app at 600px and less: the sun dims, the language comes closer. */
+/* As vimp.app at 600px and less: the sun dims. */
 @media (max-width: 600px) {
   .disc { opacity: .1; }
-  #lang { margin-left: 18px; }
-  .site .l { flex-basis: 100%; }
-  #nav, .who { flex-wrap: wrap; row-gap: 4px; }
-  .site .l a, .who .out, .who .name, .who img { margin-left: 0; margin-right: 16px; white-space: nowrap; }
-  .who img { margin-right: 8px; }
+  .who { margin-left: 0; }
 }

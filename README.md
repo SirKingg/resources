@@ -102,3 +102,12 @@ $env:PUBLISH_TOKEN = "<the publish token>"; node tools/publish-official.mjs
 **7. Check:** https://resources.vimp.app shows them, and https://resources.vimp.app/api/catalog lists them.
 
 Later changes to the site: `git pull`, then `npx wrangler deploy` again (and `schema.sql` again if it changed).
+
+## The header and footer
+
+The top of every page is vimp.app's own header (logo, the menu Play / Host / Develop / Community, the language) and
+the bottom its footer, so moving between the two sites changes nothing; the hub's own pages (Browse, Publish, My
+resources, Admin, sign in) are in the bar under it. `public/site.css` and `public/site.js` are copies of vimp.app's,
+and the header and footer HTML in `public/index.html` comes from VI-MP/web
+(`python3 tools/site-chrome.py --print resources --base https://vimp.app`): change them there first, then copy them
+here. Their texts are the `nav.*` and `footer` keys of `public/locales/*.json`.
