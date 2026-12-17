@@ -82,3 +82,22 @@ CREATE TABLE IF NOT EXISTS resource_edits (
   edited_by   TEXT NOT NULL DEFAULT '',
   edited_at   INTEGER NOT NULL DEFAULT 0
 );
+
+-- The game link (src/gamelink.js, docs/GAME-LINK.md): a launcher linked to a Discord account (only its token's
+-- SHA-256 is kept), and the passes it got for the servers its player joins. The Worker also makes these on first use.
+CREATE TABLE IF NOT EXISTS game_links (
+  id          TEXT PRIMARY KEY,            -- hex SHA-256 of the launcher's token
+  user_id     TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  used_at     INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS game_links_user ON game_links(user_id);
+CREATE TABLE IF NOT EXISTS game_passes (
+  id          TEXT PRIMARY KEY,            -- hex SHA-256 of the pass
+  link_id     TEXT NOT NULL,
+  user_id     TEXT NOT NULL,
+  server      TEXT NOT NULL,               -- host:port, as the player dialed it
+  player_ip   TEXT NOT NULL,               -- where the launcher asked from
+  expires_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS game_passes_link ON game_passes(link_id);
